@@ -1,0 +1,95 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage[margin=2cm]{geometry}
+\usepackage{hyperref}
+
+\input{resultados_auto}
+
+\title{\textbf{Projeto ENE0211 -- Compactador de Arquivos por Codificação de Huffman}\\
+\large Relatório Analítico Experimental}
+\author{Integrante 1 (Matrícula: \texttt{PREENCHER}) \and Integrante 2 (Matrícula: \texttt{PREENCHER})}
+\date{Novembro de 2026}
+
+\begin{document}
+\maketitle
+
+\BannerFixture
+
+\section{Implementação e Formato do Arquivo Compactado}
+O compactador e descompactador foi implementado em Python 3.11 (\texttt{huffman.py}) utilizando exclusivamente a biblioteca padrão, sem dependências externas de compressão. O programa opera via linha de comando (\texttt{-c} para compactar, \texttt{-d} para descompactar e \texttt{-o} opcional para saída) tratando o arquivo de entrada como uma fonte binária sem memória com símbolos em blocos de 8 bits (bytes $0\dots 255$).
+
+Para permitir a reconstrução determinística da árvore de Huffman na descompactação, definiu-se o cabeçalho binário \texttt{HUF1}:
+\begin{itemize}
+    \item \textbf{Assinatura mágica} (4 bytes): \texttt{HUF1};
+    \item \textbf{Modo} (1 byte): \texttt{0} para arquivo vazio (0 bytes), \texttt{1} para símbolo único distinto, ou \texttt{2} para Huffman canônico padrão ($\ge 2$ símbolos);
+    \item \textbf{Tamanho original} (8 bytes, \texttt{uint64} \emph{big-endian});
+    \item \textbf{Payload de metadados}: no modo \texttt{1}, segue 1 byte com o símbolo único (14 bytes de cabeçalho, 0 bytes de payload); no modo \texttt{2}, seguem 1 byte de \texttt{padding\_bits} ($0\dots 7$), 1 byte com $(|\mathcal{A}|-1)$ e a tabela de comprimentos canônicos ordenada por símbolo: pares $(\text{símbolo}, \text{comprimento})$ de 2 bytes cada (máximo de 512 bytes para 256 símbolos).
+\end{itemize}
+
+O uso de \textbf{códigos de Huffman canônicos} reduz o cabeçalho para no máximo 527 bytes e permite que o decodificador reconstrua exatamente a mesma árvore sem armazenar ponteiros nem frequências de 64 bits. Na codificação, os bits das palavras-código são acumulados em buffer inteiro e gravados byte a byte com \emph{zero-padding} ao final. Na decodificação, uma tabela de busca direta (LUT de 10 bits) acelera símbolos curtos e recorre à busca canônica bit a bit para códigos maiores, validando a desigualdade de Kraft, o tamanho original e os bits de preenchimento.
+
+\section{Corpus Experimental e Verificação de Integridade}
+O corpus avaliado é composto por nove arquivos:
+\begin{enumerate}
+    \item \textbf{Fonte sintética ($5\times 10^6$ bytes)}: gerada por \texttt{gerador\_sintetico.py} com semente fixa (42) seguindo a distribuição geométrica truncada com $m = \SynM$, resultando em $k = 4 + (m \bmod 5) = \SynK$ símbolos e razão $r = 0{,}55 + 0{,}02(\lfloor m/5\rfloor \bmod 10) = \SynR$.
+    \item \textbf{Texto em português ($\ge 1$ MB)}: arquivo \texttt{texto\_pt.txt} em \texttt{corpus/real/} (\TxtOrig\ bytes).
+    \item \textbf{Imagem BMP 24 bits sem compressão}: fotografada/fornecida em \texttt{corpus/real/}.
+    \item \textbf{Áudio WAV PCM sem compressão}: gravado/fornecido em \texttt{corpus/real/}.
+    \item \textbf{Arquivo já comprimido}: arquivo JPEG/MP3/ZIP fornecido em \texttt{corpus/real/}.
+    \item \textbf{Casos de borda (a)--(d)}: arquivo vazio (0 B), único byte (\texttt{0x41}), símbolo único repetido $10^6$ vezes (\texttt{0x58}) e arquivo com todos os 256 valores de byte em frequências quase uniformes ($\approx 4000\pm 2$ ocorrências cada).
+\end{enumerate}
+
+Todos os arquivos comprimidos foram descompactados para arquivos temporários e comparados byte a byte com os originais via \emph{hash} SHA-256 (Tabela~\ref{tab:sha256}), confirmando 100\% de integridade sem corrupção.
+
+\section{Resultados Experimentais}
+A Tabela~\ref{tab:resultados} apresenta os tamanhos originais, entropia empírica $\hat{H}$, comprimento médio $L$, tamanho do cabeçalho, tamanho total compactado, taxa de compressão e razão $L/\hat{H}$ para todo o corpus.
+
+\TabelaResultados
+
+\TabelaSha
+
+\section{Análise dos Resultados}
+
+\subsection{1. Desigualdade Fundamental $\hat{H} \le L < \hat{H} + 1$}
+Verifica-se na Tabela~\ref{tab:resultados} que a desigualdade $\hat{H} \le L < \hat{H} + 1$ é satisfeita em todos os arquivos do corpus. Esse resultado decorre diretamente do \textbf{Primeiro Teorema de Shannon (Teorema da Codificação de Fonte)} combinado com a otimalidade do código de Huffman entre códigos instantâneos (de prefixo): todo código unicamente decodificável satisfaz $L \ge H(X)$, e o código de Huffman atinge comprimento médio estritamente menor que $\hat{H} + 1$ bit/símbolo. Caso algum arquivo violasse $L \ge \hat{H}$, isso indicaria erro no cálculo da entropia ou geração de um código não instantâneo/com perda de informação; já a violação de $L < \hat{H} + 1$ indicaria falha na construção da árvore de Huffman (código subótimo) ou atribuição incorreta de comprimentos no modo degenerado.
+
+\subsection{2. Fonte Sintética: Entropia Teórica $H(X)$ vs.\ Entropia Empírica $\hat{H}$}
+Para $m = \SynM$ ($k = \SynK$, $r = \SynR$), a entropia teórica fechada obtida pela distribuição geométrica truncada é $H(X) = \SynHTheor\ \text{bits/símbolo}$, enquanto a entropia empírica medida no arquivo de $5\times 10^6$ bytes é $\hat{H} = \SynHEmp\ \text{bits/símbolo}$ (diferença absoluta de apenas $\SynDiffFiveM\ \text{bits/símbolo}$). Além disso, $L = \SynL \in [H(X), H(X)+1)$, validando a implementação.
+
+Elas não coincidem exatamente devido à \textbf{variância amostral finita}: as frequências relativas observadas $\hat{p}_i = N_i / N$ são estimadores de máxima verossimilhança das probabilidades reais $p_i$, sujeitas a flutuações aleatórias de ordem $\mathcal{O}(1/\sqrt{N})$. Quando reduzimos o tamanho do arquivo para $N = 10^3$ bytes (20 realizações independentes), o desvio médio observado sobe para $\SynMeanDiffOneK\ \text{bits/símbolo}$ (com máximo de $\SynMaxDiffOneK\ \text{bits/símbolo}$ e amostra $\hat{H}_{10^3} = \SynHEmpOneK$), confirmando o aumento de $\sim\sqrt{5000} \approx 70{,}7\times$ na dispersão esperado pelo Teorema Central do Limite e pela Lei dos Grandes Números.
+
+\subsection{3. Causas da Perda Abaixo do Limite $8/L$}
+O limite superior $8/L$ assume ausência total de cabeçalho e de bits de preenchimento. O tamanho comprimido observado decompõe-se exatamente como:
+\[
+\text{Tam. Compactado} = \frac{N \cdot \hat{H}}{8} + \underbrace{\frac{N \cdot (L - \hat{H})}{8}}_{\text{(iii) Redundância inteira}} + \underbrace{\text{Cab.}}_{\text{(i) Cabeçalho}} + \underbrace{\frac{\text{padding}}{8}}_{\text{(ii) Zero-padding}}.
+\]
+Quantificando separadamente nos dois principais arquivos estruturados:
+\begin{itemize}
+    \item \textbf{Fonte sintética}: limite $8/L = \DecSynMaxRatio$ vs.\ taxa observada $\DecSynObsRatio$. As causas da perda em relação ao limite entrópico são: (i) cabeçalho $= \DecSynHeaderB\ \text{B}$; (ii) \emph{zero-padding} $= \DecSynPadBits\ \text{bits}$ ($\DecSynPadB\ \text{B}$); (iii) redundância dos comprimentos inteiros $(L - \hat{H})N/8 = \DecSynRedundB\ \text{B}$ (perda total acima da entropia: $\DecSynTotalLossB\ \text{B}$).
+    \item \textbf{Texto em português}: limite $8/L = \DecTxtMaxRatio$ vs.\ taxa observada $\DecTxtObsRatio$. Causas: (i) cabeçalho $= \DecTxtHeaderB\ \text{B}$; (ii) \emph{zero-padding} $= \DecTxtPadBits\ \text{bits}$ ($\DecTxtPadB\ \text{B}$); (iii) redundância inteira $= \DecTxtRedundB\ \text{B}$ (total acima da entropia: $\DecTxtTotalLossB\ \text{B}$).
+\end{itemize}
+Nota-se que, para arquivos de milhões de bytes, cabeçalho e \emph{padding} são desprezíveis, sendo a quantização inteira dos comprimentos de palavra-código ($L - \hat{H}$) a componente dominante.
+
+\subsection{4. Comportamento no Arquivo Já Comprimido}
+No arquivo já comprimido (\CompOrig\ B), o compactador produziu \CompFinal\ B, ou seja, um aumento de \CompOverhead\ B (taxa $\CompRatio < 1$). Isso ocorre porque compressores modernos (DEFLATE/JPEG/MP3) já removeram a redundância estatística e estrutural, produzindo um fluxo de saída com distribuição de bytes quase uniforme e entropia empírica próxima do máximo de 8 bits/byte ($\hat{H} = \CompH\ \text{b/s}$). Consequentemente, Huffman atribui $L = \CompL \ge 8\ \text{b/s}$ e, somado ao cabeçalho de até 527 bytes, o arquivo resultante fica inevitavelmente maior que a entrada.
+
+\subsection{5. Caso Degenerado: Símbolo Único Repetido $10^6$ Vezes}
+Quando há apenas um símbolo distinto ($\hat{H} = 0$), o algoritmo clássico de Huffman encerra o laço da fila de prioridade imediatamente com um único nó raiz de profundidade 0, atribuindo uma palavra-código vazia (0 bits). Sem tratamento especial, codificar $10^6$ ocorrências produziria 0 bits de dados e um laço infinito na decodificação.
+
+Adotamos o \textbf{modo 1} no cabeçalho \texttt{HUF1}: armazenamos o tamanho original ($N = \RepOrig$) e o único byte presente em 14 bytes totais, com 0 bytes de payload ($L = 0$). A taxa resultante é de $\RepRatio\times$. Teoricamente, como a fonte é determinística ($H(X)=0$), a informação útil é zero e bastaria transmitir $N$ e o símbolo ($\approx 10$–14 bytes), de modo que nossa solução atinge essencialmente o limite ótimo de descrição (complexidade de Kolmogorov/cabeçalho constante), preservando $\hat{H} \le L < \hat{H} + 1$.
+
+\subsection{6. Imagem BMP vs.\ Compressão PNG}
+Sobre a imagem BMP de \BmpOrig\ B ($\hat{H} = \BmpH\ \text{b/s}$, $L = \BmpL\ \text{b/s}$), o compactador Huffman obteve \BmpHuffBytes\ B (taxa \BmpHuffRatio), enquanto a conversão sem perdas para PNG gerou \BmpPngBytes\ B (taxa \BmpPngRatio). A diferença expressiva decorre do \textbf{modelo de fonte} assumido: nosso compactador modela cada byte de forma independente (fonte sem memória de ordem 0), ignorando a forte correlação espacial 2D entre pixels vizinhos e canais RGB. O formato PNG, por outro lado, aplica filtros preditivos por linha (sub, up, Paeth) que transformam pixels correlacionados em resíduos próximos de zero, e em seguida comprime esses resíduos com DEFLATE (LZ77 + Huffman), explorando simultaneamente memória espacial e redundância de blocos repetidos.
+
+\subsection{7. Ordenação por Taxa de Compressão e Estrutura Estatística}
+Ordenando os arquivos do corpus da maior para a menor taxa de compressão:
+\ListaOrdenada
+A ordem observada é governada pela \textbf{concentração da distribuição marginal de bytes} (entropia de ordem 0, $\hat{H}$): fontes com suporte pequeno ou forte assimetria de probabilidades (símbolo único com $\hat{H}=0$, fonte geométrica truncada com alfabeto restrito e decaimento exponencial, texto UTF-8 concentrado em letras minúsculas e espaços) permitem palavras-código curtas para os símbolos dominantes, elevando $8/L$. Já dados com distribuição espalhada por todos os 256 valores de byte (áudio/imagem sem predição, arquivo já comprimido e fonte quase uniforme com $\hat{H}\approx 8$) aproximam $L$ de 8 bits/símbolo, reduzindo a taxa para $\le 1$.
+
+\end{document}
+
