@@ -1,0 +1,23 @@
+# Arquivos gerados pela pipeline e testes
+corpus/gerados/
+*.huff
+*.decoded
+resultados.json
+entrega_ene0211.zip
+*.zip
+
+# Temporários do LaTeX
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.out
+relatorio/*.toc
+relatorio/*.fls
+relatorio/*.fdb_latexmk
+relatorio/*.synctex.gz
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
