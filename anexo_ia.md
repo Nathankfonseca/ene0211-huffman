@@ -61,3 +61,11 @@ A produção integralmente humana da dupla correspondeu a:
 - Captura da fotografia original (`foto.bmp`), gravação do áudio de voz (`My recording 1.wav`), seleção de `biblia-em-txt.txt` e de `Rationality - From AI to Zombies.zip`;
 - Fornecimento das matrículas e revisão crítica do relatório e da aderência ao enunciado;
 - Compreensão do código e dos resultados para a arguição oral individual.
+
+---
+
+## 5. Revisão Crítica por Orquestrador e Subagentes (Pente-Fino)
+Por instrução da dupla, o agente principal atuou como **orquestrador** de uma revisão adversarial em três turnos utilizando dois subagentes independentes:
+1. **`professor_avaliador`**: inspecionou todos os arquivos do projeto contra `projeto final.pdf` e levantou 13 apontamentos técnicos (`P1` a `P13`), abrangendo detalhamento de procedência/reprodutibilidade do corpus, distinção matemática entre o limite teórico $\lceil\log_2 N\rceil+8 \approx 28$ bits ($\approx 3,5\text{--}4$ B) e os 14 B do cabeçalho fixo `HUF1`, separação conceitual entre $8/\hat{H}$ e $8/L$, variância assintótica $\sigma_{\hat{H}} = \sigma_I/\sqrt{N}$ ($\sigma_I \approx 1,2708$ bits/símbolo) com viés de Miller–Madow e validações adicionais de *zero-padding* no decodificador.
+2. **`aluno_defensor`**: analisou os arquivos reais e respondeu ponto a ponto, defendendo escolhas aderentes ao enunciado (como a convenção padrão `-d arquivo.txt.huff -> arquivo.txt`) e especificando correções para os pontos procedentes.
+3. **Veredito do `professor_avaliador`**: validou a defesa parcial em `P6`, refinou o cálculo exato de $\sigma_I = 1,270848$ bits/símbolo e consolidou a lista final de achados.
