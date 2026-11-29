@@ -1,19 +1,23 @@
-"""Testes unitários e de integração para o compactador Huffman (huffman.py)."""
+"""Testes unitários e de integração para o compactador Huffman e gerador sintético."""
 
+import struct
 import tempfile
 import time
 import unittest
 from pathlib import Path
 
+from gerador_sintetico import compute_asymptotic_stats, compute_parameters, resolve_m
 from huffman import (
+    MAGIC,
     MODE_EMPTY,
     MODE_HUFFMAN,
     MODE_SINGLE,
     HuffmanError,
+    build_huffman_code_lengths,
     compress_bytes,
-    compress_file,
+    count_byte_frequencies,
     decompress_bytes,
-    decompress_file,
+    default_output_path,
     main,
 )
 
@@ -37,6 +41,7 @@ class TestHuffmanCodec(unittest.TestCase):
         self.assertEqual(metrics["comp_bytes"], 13)
         self.assertEqual(metrics["h_hat"], 0.0)
         self.assertEqual(metrics["L"], 0.0)
+        self.assertIsNone(metrics["l_over_h"])
 
     def test_edge_single_byte(self):
         metrics = self.assert_roundtrip(b"A")
@@ -44,6 +49,7 @@ class TestHuffmanCodec(unittest.TestCase):
         self.assertEqual(metrics["orig_bytes"], 1)
         self.assertEqual(metrics["comp_bytes"], 14)
         self.assertEqual(metrics["L"], 0.0)
+        self.assertIsNone(metrics["l_over_h"])
 
     def test_edge_million_repeated_symbol(self):
         data = b"\x7f" * 1_000_000
@@ -52,33 +58,69 @@ class TestHuffmanCodec(unittest.TestCase):
         self.assertEqual(metrics["orig_bytes"], 1_000_000)
         self.assertEqual(metrics["comp_bytes"], 14)
         self.assertEqual(metrics["L"], 0.0)
+        self.assertIsNone(metrics["l_over_h"])
         self.assertGreater(metrics["ratio"], 70_000.0)
 
-    def test_edge_near_uniform_256_bytes(self):
-        # Todos os 256 valores com frequências muito próximas (4000 ocorrências cada = 1.024.000 bytes)
-        block = bytes(range(256))
-        data = block * 4000
+    def test_edge_near_uniform_256_bytes_slightly_distinct(self):
+        # 256 valores com frequências muito próximas mas ligeiramente distintas (3998..4002)
+        chunks = [bytes([b]) * (4000 + ((b % 5) - 2)) for b in range(256)]
+        data = b"".join(chunks)
         metrics = self.assert_roundtrip(data)
         self.assertEqual(metrics["mode"], MODE_HUFFMAN)
         self.assertEqual(metrics["num_unique_symbols"], 256)
-        self.assertAlmostEqual(metrics["h_hat"], 8.0, places=6)
-        self.assertAlmostEqual(metrics["L"], 8.0, places=6)
+        self.assertAlmostEqual(metrics["h_hat"], 8.0, places=5)
+        self.assertAlmostEqual(metrics["L"], 8.0, places=5)
 
     def test_two_symbols_asymmetric(self):
         data = b"A" * 900 + b"B" * 100
         metrics = self.assert_roundtrip(data)
         self.assertEqual(metrics["mode"], MODE_HUFFMAN)
         self.assertEqual(metrics["L"], 1.0)
+        self.assertIsNotNone(metrics["l_over_h"])
+
+    def test_long_codes_fallback_over_lut_bits(self):
+        # Frequências de Fibonacci sobre 16 símbolos forçam comprimentos de código de até 15 bits (> LUT_BITS=10)
+        fib = [1, 1]
+        while len(fib) < 16:
+            fib.append(fib[-1] + fib[-2])
+        data = b"".join(bytes([sym]) * freq for sym, freq in enumerate(fib))
+        lengths = build_huffman_code_lengths(count_byte_frequencies(data))
+        self.assertGreater(max(lengths.values()), 10)
+        self.assert_roundtrip(data)
 
     def test_corrupted_header_and_payload(self):
-        comp, _ = compress_bytes(b"ABCD" * 50)
+        comp, _ = compress_bytes(b"ABCD" * 50 + b"E")
         with self.assertRaises(HuffmanError):
             decompress_bytes(b"BAD1" + comp[4:])
         with self.assertRaises(HuffmanError):
             decompress_bytes(comp[:10])
-        # Truncar 1 byte do payload deve falhar
         with self.assertRaises(HuffmanError):
             decompress_bytes(comp[:-1])
+
+        # Bits de zero-padding corrompidos (último bit alterado para 1 quando padding_bits > 0)
+        self.assertGreater(comp[13], 0)
+        bad_pad = bytearray(comp)
+        bad_pad[-1] |= 1
+        with self.assertRaises(HuffmanError):
+            decompress_bytes(bytes(bad_pad))
+
+        # MODE_HUFFMAN com orig_size == 0 deve ser rejeitado
+        bad_zero = struct.pack(">4sBQBB", MAGIC, MODE_HUFFMAN, 0, 0, 1) + bytes([0, 1, 1, 1])
+        with self.assertRaises(HuffmanError):
+            decompress_bytes(bad_zero)
+
+        # Violação da desigualdade de Kraft
+        bad_kraft = struct.pack(">4sBQBB", MAGIC, MODE_HUFFMAN, 10, 0, 1) + bytes([0, 2, 1, 2, 0x00])
+        with self.assertRaises(HuffmanError):
+            decompress_bytes(bad_kraft)
+
+    def test_default_output_path_dot_huff_edge(self):
+        p1 = default_output_path(Path(".huff"), decompress=True)
+        self.assertEqual(p1.name, ".huff.decoded")
+        p2 = default_output_path(Path("pasta/.huff"), decompress=True)
+        self.assertEqual(p2, Path("pasta/.huff.decoded"))
+        p3 = default_output_path(Path("pasta/livro.txt.huff"), decompress=True)
+        self.assertEqual(p3, Path("pasta/livro.txt"))
 
     def test_cli_roundtrip_and_error_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -93,10 +135,11 @@ class TestHuffmanCodec(unittest.TestCase):
             self.assertTrue(huff.is_file())
             self.assertEqual(main(["-d", str(huff), "-o", str(dec)]), 0)
             self.assertEqual(dec.read_bytes(), payload)
+            # Impedir sobrescrita do próprio arquivo de entrada
+            self.assertEqual(main(["-c", str(src), "-o", str(src)]), 1)
             self.assertEqual(main(["-c", str(tmp_dir / "nao_existe.bin")]), 1)
 
     def test_performance_5mb(self):
-        # 5 MB com padrão não trivial
         pattern = bytes([0] * 50 + [1] * 25 + [2] * 12 + [3] * 6 + list(range(4, 11)))
         data = (pattern * (5_000_000 // len(pattern) + 1))[:5_000_000]
 
@@ -113,6 +156,22 @@ class TestHuffmanCodec(unittest.TestCase):
         self.assertLess(t_dec, 15.0, f"Descompressao 5MB levou {t_dec:.2f}s (> 15s)")
 
 
+class TestGeradorSintetico(unittest.TestCase):
+    def test_resolve_m_and_parameters(self):
+        self.assertEqual(resolve_m(None, 211027302, 211038502), 4)
+        self.assertEqual(resolve_m(4, None, None), 4)
+        with self.assertRaises(ValueError):
+            resolve_m(None, 211027302, None)
+
+        k, r, probs, h_theor = compute_parameters(4)
+        self.assertEqual(k, 8)
+        self.assertAlmostEqual(r, 0.55, places=6)
+        self.assertAlmostEqual(sum(probs), 1.0, places=12)
+        self.assertAlmostEqual(h_theor, 2.135770, places=5)
+
+        asym = compute_asymptotic_stats(probs, h_theor)
+        self.assertAlmostEqual(asym["sigma_i"], 1.270848, places=5)
+
+
 if __name__ == "__main__":
     unittest.main()
-

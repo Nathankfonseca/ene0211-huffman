@@ -24,12 +24,15 @@ def resolve_m(m: Optional[int], mat1: Optional[int], mat2: Optional[int]) -> int
     """Resolve o parâmetro m a partir dos argumentos CLI ou da variável DUPLA_M."""
     if m is not None:
         return m % 100
+    if (mat1 is None) != (mat2 is None):
+        raise ValueError("Informe ambas as matrículas (--mat1 e --mat2) ou use --m.")
     if mat1 is not None and mat2 is not None:
         return (mat1 + mat2) % 100
     env_m = os.environ.get("DUPLA_M")
     if env_m is not None:
         return int(env_m) % 100
-    return 42
+    # Padrão correspondente às matrículas da dupla (211027302 + 211038502) mod 100 = 4
+    return 4
 
 
 def compute_parameters(m: int) -> Tuple[int, float, List[float], float]:
@@ -39,11 +42,33 @@ def compute_parameters(m: int) -> Tuple[int, float, List[float], float]:
     r = 0.55 + 0.02 * ((m_mod // 5) % 10)
     denom = 1.0 - (r ** k)
     probs = [(r ** i) * (1.0 - r) / denom for i in range(k)]
-    # Normaliza numericamente para evitar erro de ponto flutuante na soma
     s = sum(probs)
     probs = [p / s for p in probs]
     h_theor = -sum(p * math.log2(p) for p in probs if p > 0.0)
     return k, r, probs, h_theor
+
+
+def compute_asymptotic_stats(
+    probs: List[float],
+    h_theor: float,
+    n_large: int = 5_000_000,
+    n_small: int = 1000,
+) -> Dict[str, float]:
+    """Calcula desvio-padrão assintótico sigma_I/sqrt(N) e viés de Miller-Madow."""
+    k = len(probs)
+    var_info = sum(p * ((-math.log2(p) - h_theor) ** 2) for p in probs if p > 0.0)
+    sigma_i = math.sqrt(var_info)
+    std_large = sigma_i / math.sqrt(n_large)
+    std_small = sigma_i / math.sqrt(n_small)
+    bias_large = -(k - 1) / (2.0 * n_large * math.log(2.0))
+    bias_small = -(k - 1) / (2.0 * n_small * math.log(2.0))
+    return {
+        "sigma_i": sigma_i,
+        "theo_std_5m": std_large,
+        "theo_std_1k": std_small,
+        "miller_madow_bias_5m": bias_large,
+        "miller_madow_bias_1k": bias_small,
+    }
 
 
 def empirical_entropy_from_bytes(data: bytes) -> float:
@@ -68,6 +93,8 @@ def generate_synthetic_file(
 ) -> Dict[str, object]:
     """Gera o arquivo binário da fonte sintética e retorna suas estatísticas teóricas/empíricas."""
     k, r, probs, h_theor = compute_parameters(m)
+    asym = compute_asymptotic_stats(probs, h_theor, n_large=num_bytes, n_small=1000)
+
     rng = np.random.default_rng(seed)
     samples = rng.choice(k, size=num_bytes, p=probs).astype(np.uint8)
     raw = samples.tobytes()
@@ -76,8 +103,11 @@ def generate_synthetic_file(
     output_path.write_bytes(raw)
 
     h_emp = empirical_entropy_from_bytes(raw)
+    abs_diff_5m = abs(h_emp - h_theor)
+    z_score_5m = (
+        abs_diff_5m / asym["theo_std_5m"] if asym["theo_std_5m"] > 0 else 0.0
+    )
 
-    # Experimento auxiliar com N = 10^3 bytes (20 sementes) para a Parte III.2.2
     diffs_1k = []
     h_emp_1k_sample = 0.0
     for s_idx in range(20):
@@ -95,10 +125,12 @@ def generate_synthetic_file(
         "probs": probs,
         "h_theoretical": h_theor,
         "h_empirical_5m": h_emp,
-        "abs_diff_5m": abs(h_emp - h_theor),
+        "abs_diff_5m": abs_diff_5m,
+        "z_score_5m": z_score_5m,
         "h_empirical_1k_sample": h_emp_1k_sample,
         "mean_abs_diff_1k": sum(diffs_1k) / len(diffs_1k),
         "max_abs_diff_1k": max(diffs_1k),
+        **asym,
         "num_bytes": num_bytes,
         "seed": seed,
         "output_path": str(output_path),
@@ -137,4 +169,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

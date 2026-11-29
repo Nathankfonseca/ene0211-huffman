@@ -6,7 +6,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage[table]{xcolor}
-\usepackage[margin=1.8cm]{geometry}
+\usepackage[margin=1.6cm]{geometry}
 \usepackage[hidelinks]{hyperref}
 
 \input{resultados_auto}
@@ -18,9 +18,9 @@
 % ==============================================================================
 \begin{titlepage}
     \centering
-    \vspace*{0.8cm}
-    \includegraphics[width=4.6cm]{logo_unb.png}\par
-    \vspace{1.0cm}
+    \vspace*{0.6cm}
+    \includegraphics[width=4.5cm]{logo_unb.png}\par
+    \vspace{0.9cm}
     {\large\textbf{UNIVERSIDADE DE BRASÍLIA}}\\[4pt]
     {\normalsize FACULDADE DE TECNOLOGIA}\\[2pt]
     {\normalsize DEPARTAMENTO DE ENGENHARIA ELÉTRICA}\\[6pt]
@@ -29,17 +29,18 @@
 
     \vfill
 
-    \rule{\linewidth}{0.8pt}\\[0.5cm]
-    {\LARGE\textbf{Compactador de Arquivos por Codificação de Huffman}}\\[0.35cm]
+    \rule{\linewidth}{0.8pt}\\[0.45cm]
+    {\LARGE\textbf{Compactador de Arquivos por Codificação de Huffman}}\\[0.3cm]
     {\large Relatório Analítico Experimental}\\[0.2cm]
     \rule{\linewidth}{0.8pt}
 
     \vfill
 
     {\normalsize
-    \textbf{Integrantes da Dupla}\\[0.4cm]
+    \textbf{Integrantes da Dupla}\\[0.35cm]
     Nathan Kaufmann Fonseca -- Matrícula: \texttt{211027302}\\[4pt]
-    Taariq De Jesus Padilha -- Matrícula: \texttt{211038502}
+    Taariq De Jesus Padilha -- Matrícula: \texttt{211038502}\\[0.5cm]
+    \small Repositório Git: \url{https://github.com/Nathankfonseca/ene0211-huffman}
     }
 
     \vfill
@@ -54,18 +55,21 @@
 % PÁGINA 2: SUMÁRIO DEDICADO
 % ==============================================================================
 \clearpage
-\thispagestyle{plain}
+\pagenumbering{roman}
+\thispagestyle{empty}
 \tableofcontents
 \clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
 
 \BannerFixture
 
-\addtocontents{toc}{\protect\noindent\textbf{Capítulos}\par\protect\smallskip}
+\addtocontents{toc}{\protect\noindent\textbf{Seções Regulares (Capítulos)}\par\protect\smallskip}
 
 % ==============================================================================
 \section{Introdução e Arquitetura da Implementação}
 % ==============================================================================
-Este relatório apresenta a implementação e a análise experimental de um compactador e descompactador de arquivos por codificação de Huffman, desenvolvido em Python 3.11 (\texttt{huffman.py}) utilizando exclusivamente a biblioteca padrão, sem dependências externas de compressão. A interface opera apenas por linha de comando: \texttt{-c <arquivo>} compacta a entrada (gerando \texttt{<arquivo>.huff} por padrão) e \texttt{-d <arquivo.huff>} restaura o arquivo original, ambos aceitando \texttt{-o <saida>} para definir o destino.
+Este relatório apresenta a implementação e a análise experimental de um compactador e descompactador de arquivos por codificação de Huffman, desenvolvido em Python 3.11 (\texttt{huffman.py}) utilizando exclusivamente a biblioteca padrão, sem dependências externas de compressão (repositório completo em \url{https://github.com/Nathankfonseca/ene0211-huffman}). A interface opera apenas por linha de comando: \texttt{-c <arquivo>} compacta a entrada (gerando \texttt{<arquivo>.huff} por padrão) e \texttt{-d <arquivo.huff>} restaura o arquivo original, ambos aceitando \texttt{-o <saida>} e realizando gravação atômica via arquivo temporário seguro.
 
 \subsection{Modelo de Fonte e Algoritmo de Codificação}
 Cada arquivo é tratado como uma sequência gerada por uma fonte discreta sem memória com alfabeto de 256 símbolos (blocos de 8 bits, bytes $0\dots 255$). Na compactação, o programa conta as ocorrências de cada byte, constrói a árvore de Huffman via fila de prioridade (\texttt{heapq}) com desempate determinístico e extrai apenas o comprimento em bits de cada símbolo. A partir desses comprimentos, atribui palavras-código \emph{canônicas} ordenadas por $(\text{comprimento}, \text{símbolo})$.
@@ -79,20 +83,20 @@ Para reconstruir o código na descompactação com sobrecusto mínimo, adotou-se
     \item \textbf{Metadados do modo}: no modo \texttt{1}, segue 1 byte com o símbolo único (14 bytes totais e 0 bytes de payload); no modo \texttt{2}, seguem 1 byte de \texttt{padding\_bits} ($0\dots 7$), 1 byte com $|\mathcal{A}|-1$ e os pares $(\text{símbolo}, \text{comprimento})$ de 2 bytes cada (no máximo 512 bytes para 256 símbolos, totalizando até 527 bytes de cabeçalho).
 \end{itemize}
 
-Na descompactação, o programa valida a assinatura, verifica a igualdade de Kraft para a tabela de comprimentos, decodifica símbolos curtos por meio de uma tabela de busca direta (LUT) de 10 bits com \emph{fallback} bit a bit para códigos maiores, e confere se os bits residuais ao fim do fluxo coincidem exatamente com \texttt{padding\_bits}.
+Na descompactação, o programa valida a assinatura, rejeita cabeçalhos malformados (como modo \texttt{2} com tamanho zero ou violação da igualdade de Kraft), decodifica símbolos curtos por meio de uma tabela de busca direta (LUT) de 10 bits com \emph{fallback} bit a bit para códigos maiores, e verifica tanto a quantidade quanto o valor nulo dos bits residuais de \emph{zero-padding}.
 
 % ==============================================================================
 \section{Corpus Experimental e Verificação de Integridade}
 % ==============================================================================
-\subsection{Composição e Procedência do Corpus}
-O conjunto experimental exclusivo da dupla contém nove arquivos:
+\subsection{Composição, Procedência e Reprodução do Corpus}
+O conjunto experimental exclusivo da dupla contém nove arquivos (reproduzíveis via \texttt{python rodar\_experimentos.py --m 4 --corpus-dir corpus/real}):
 \begin{enumerate}
-    \item \textbf{Fonte sintética ($5\times 10^6$ bytes)}: gerada por \texttt{gerador\_sintetico.py} (semente 42). Com as matrículas 211027302 e 211038502, obtém-se $m = (211027302 + 211038502) \bmod 100 = \SynM$, definindo $k = 4 + (4 \bmod 5) = \SynK$ símbolos e $r = 0{,}55 + 0{,}02\cdot(\lfloor 4/5 \rfloor \bmod 10) = \SynR$.
-    \item \textbf{Texto em português}: \texttt{biblia-em-txt.txt} (\TxtOrig~bytes), texto completo da Bíblia em português (UTF-8), obtido em acervo público.
-    \item \textbf{Imagem BMP 24 bits}: \texttt{foto.bmp} (\BmpOrig~bytes, $972 \times 1296$ pixels), obtida a partir de fotografia tirada pela própria dupla e decodificada para RGB 24 bits sem compressão.
-    \item \textbf{Áudio WAV PCM}: \texttt{My recording 1.wav} (846.380 bytes), gravação de voz feita pela dupla em formato RIFF/WAVE PCM linear sem compressão (mono, 44,1~kHz, 16~bits por amostra).
-    \item \textbf{Arquivo já comprimido}: \texttt{Rationality - From AI to Zombies.zip} (\CompOrig~bytes), arquivo ZIP (DEFLATE) escolhido pela dupla.
-    \item \textbf{Quatro casos de borda}: (a) vazio (0 B); (b) único byte (\texttt{0x41}); (c) símbolo \texttt{0x58} repetido $10^6$ vezes; e (d) 1.023.977 bytes contendo todos os 256 valores de byte com frequências entre 3.998 e 4.002 ocorrências cada.
+    \item \textbf{Fonte sintética ($5\times 10^6$ bytes)}: gerada por \texttt{python gerador\_sintetico.py --mat1 211027302 --mat2 211038502 --seed 42}. Com as matrículas da dupla, obtém-se $m = (211027302 + 211038502) \bmod 100 = \SynM$, definindo $k = 4 + (4 \bmod 5) = \SynK$ símbolos e razão geométrica $r = 0{,}55 + 0{,}02\cdot(\lfloor 4/5 \rfloor \bmod 10) = \SynR$.
+    \item \textbf{Texto em português}: \texttt{biblia-em-txt.txt} (\TxtOrig~bytes, 32.369 linhas, SHA-256 \texttt{\TxtShaShort...}), contendo a \emph{Bíblia Sagrada -- Tradução de João Ferreira de Almeida, Edição Revista e Corrigida} em texto plano UTF-8, obtida em acervo público de textos bíblicos em língua portuguesa.
+    \item \textbf{Imagem BMP 24 bits}: \texttt{foto.bmp} (\BmpOrig~bytes, $972 \times 1296$ pixels, SHA-256 \texttt{\BmpShaShort...}), fotografia capturada pela própria dupla e decodificada para matriz RGB de 24 bits sem compressão (\texttt{BI\_RGB}).
+    \item \textbf{Áudio WAV PCM}: \texttt{My recording 1.wav} (\WavOrig~bytes, SHA-256 \texttt{\WavShaShort...}), gravação de voz feita pela dupla em formato RIFF/WAVE PCM linear sem compressão (mono, 44,1~kHz, 16~bits/amostra).
+    \item \textbf{Arquivo já comprimido}: \texttt{Rationality - From AI to Zombies.zip} (\CompOrig~bytes, SHA-256 \texttt{\CompShaShort...}), arquivo ZIP (DEFLATE) contendo a coletânea \emph{Rationality: From AI to Zombies} (Eliezer Yudkowsky, publicada pelo \emph{Machine Intelligence Research Institute -- MIRI}).
+    \item \textbf{Quatro casos de borda}: gerados deterministicamente por \texttt{ensure\_edge\_cases()} em \texttt{rodar\_experimentos.py}: (a) vazio (0 B); (b) único byte (\texttt{0x41}); (c) símbolo \texttt{0x58} repetido $10^6$ vezes; e (d) \UniOrig~bytes gerados com \texttt{np.random.default\_rng(123)}, sorteando frequências $4000 + \text{Unif}\{-2,-1,0,1,2\}$ para os 256 valores de byte (entre 3.998 e 4.002 ocorrências cada) seguidas de permutação (\texttt{rng.shuffle}).
 \end{enumerate}
 
 \subsection{Verificação de Integridade Byte a Byte}
@@ -100,8 +104,9 @@ Cada arquivo compactado foi decodificado para um arquivo temporário e comparado
 
 % ==============================================================================
 \section{Resultados Experimentais}
+\suppressfloats[t]
 % ==============================================================================
-A Tabela~\ref{tab:resultados} apresenta os indicadores coletados pela pipeline \texttt{rodar\_experimentos.py} sobre todo o corpus.
+As Tabelas~\ref{tab:resultados} e~\ref{tab:sha256} consolidam as métricas de compressão e a verificação de integridade SHA-256 sobre todo o corpus.
 
 \TabelaResultados
 
@@ -112,116 +117,101 @@ A Tabela~\ref{tab:resultados} apresenta os indicadores coletados pela pipeline \
 % ==============================================================================
 
 \subsection{Desigualdade Fundamental $\hat{H} \le L < \hat{H} + 1$}
-A Tabela~\ref{tab:resultados} mostra que $\hat{H} \le L < \hat{H} + 1$ vale para todos os arquivos do corpus. Esse resultado decorre do Primeiro Teorema de Shannon (Teorema da Codificação de Fonte) aliado à otimalidade de Huffman entre códigos instantâneos (de prefixo): nenhum código unicamente decodificável atinge comprimento médio menor que $\hat{H}$, e Huffman garante redundância estritamente menor que 1 bit/símbolo.
+A Tabela~\ref{tab:resultados} confirma que $\hat{H} \le L < \hat{H} + 1$ é satisfeita em todos os arquivos não vazios do corpus (e também no arquivo vazio de $N=0$ bytes, onde $\hat{H}=0$ e $L=0$ são definidos por convenção). Esse resultado decorre do Primeiro Teorema de Shannon (Teorema da Codificação de Fonte) aliado à otimalidade de Huffman entre códigos instantâneos (de prefixo): nenhum código unicamente decodificável atinge comprimento médio menor que $\hat{H}$, e Huffman garante redundância estritamente inferior a 1 bit/símbolo.
 
-Em termos de implementação, observar $L < \hat{H}$ indicaria erro no cômputo da entropia ou geração de um código não instantâneo (com perda ou ambiguidade). Já observar $L \ge \hat{H} + 1$ denunciaria erro na construção da árvore de Huffman (por exemplo, ordenação incorreta na fila de prioridade), salvo no caso limite $p_1 = 1$ caso se force código de 1 bit.
+Em termos de implementação, observar $L < \hat{H}$ indicaria erro no cômputo da entropia ou geração de um código não instantâneo (com perda ou ambiguidade). Já observar $L \ge \hat{H} + 1$ denunciaria erro na construção da árvore de Huffman (por exemplo, ordenação incorreta na fila de prioridade), salvo no caso limite $p_1 = 1$ caso se forçasse palavra-código de 1 bit.
 
 \subsection{Fonte Sintética: Entropia Teórica $H(X)$ vs.\ Entropia Empírica $\hat{H}$}
-Para $m = \SynM$ ($k = \SynK$, $r = \SynR$), a entropia teórica fechada é $H(X) = \SynHTheor$~bits/símbolo, enquanto a entropia empírica medida no arquivo de $5 \times 10^6$ bytes é $\hat{H} = \SynHEmp$~bits/símbolo (diferença absoluta de $\SynDiffFiveM$~bits/símbolo). O comprimento médio $L = \SynL$ satisfaz $H(X) \le L < H(X)+1$, validando o programa.
+Para $m = \SynM$ ($k = \SynK$, $r = \SynR$), a entropia teórica fechada é $H(X) = \SynHTheor$~bits/símbolo, enquanto a entropia empírica medida no arquivo de $N_1 = 5 \times 10^6$ bytes é $\hat{H} = \SynHEmp$~bits/símbolo (diferença absoluta de $\SynDiffFiveM$~bits/símbolo). O comprimento médio $L = \SynL$~bits/símbolo satisfaz $H(X) \le L < H(X)+1$, validando o codificador.
 
-A pequena discrepância decorre da variância amostral finita: as frequências relativas $\hat{p}_i = N_i/N$ flutuam em torno de $p_i$ com desvio proporcional a $1/\sqrt{N}$. Em 20 simulações independentes da mesma fonte com $N = 10^3$ bytes, o erro médio $|\hat{H} - H(X)|$ subiu para $\SynMeanDiffOneK$~bits/símbolo (máximo de $\SynMaxDiffOneK$ e primeira amostra $\hat{H}_{10^3} = \SynHEmpOneK$), confirmando o crescimento de ordem $\sqrt{5\times 10^6 / 10^3} \approx 70{,}7\times$.
+A diferença entre $H(X)$ e $\hat{H}$ decorre da variância amostral finita do estimador \emph{plug-in} $\hat{p}_i = N_i/N$. Pelo método Delta, o desvio-padrão assintótico é $\sigma_{\hat{H}}(N) = \sigma_I / \sqrt{N}$, onde $\sigma_I = \sqrt{\text{Var}(-\log_2 p_X)} = \SynSigmaI$~bits/símbolo para nossa fonte. Assim, o desvio-padrão teórico é $\sigma_{\hat{H}}(5\times 10^6) = \SynStdFiveM$~bits/símbolo (a realização com semente 42 desviou apenas $\SynZFiveM\,\sigma_{\hat{H}}$) e sobe exatamente pelo fator $\sqrt{5000} \approx 70{,}71\times$ para $\sigma_{\hat{H}}(10^3) = \SynStdOneK$~bits/símbolo em $N_2 = 10^3$. Nas 20 simulações independentes com $N_2 = 10^3$ bytes, o erro absoluto médio observado foi de $\SynMeanDiffOneK$~bits/símbolo (máximo de $\SynMaxDiffOneK$ e primeira amostra $\hat{H}_{10^3} = \SynHEmpOneK$), em estreita concordância com $\mathbb{E}[|\hat{H}-H|] \approx \sqrt{2/\pi}\,\sigma_{\hat{H}}(10^3) \approx 0{,}0321$, somado ao viés sistemático negativo de Miller--Madow $\mathbb{E}[\hat{H}] - H(X) \approx -\frac{k-1}{2N\ln 2} = -\SynMMBiasOneK$~bits/símbolo.
 
-\subsection{Decomposição das Perdas Abaixo do Limite $8/L$}
-O tamanho comprimido observado relaciona-se exatamente ao limite entrópico por:
+\subsection{Decomposição das Perdas Abaixo dos Limites $8/\hat{H}$ e $8/L$}
+O tamanho comprimido observado relaciona-se ao limite entrópico de Shannon ($N\hat{H}/8$, taxa $8/\hat{H}$) e ao payload ideal de Huffman ($NL/8$, taxa $8/L$) por:
 \[
-\text{Tam.\ Compactado} = \frac{N\hat{H}}{8}
+\text{Tam.\ Compactado} = \underbrace{\frac{N\hat{H}}{8}}_{\text{Shannon } (8/\hat{H})}
++ \underbrace{\frac{N(L - \hat{H})}{8}}_{\text{(iii) Redundância inteira}}
 + \underbrace{\text{Cabeçalho}}_{\text{(i)}}
-+ \underbrace{\frac{\text{padding}}{8}}_{\text{(ii)}}
-+ \underbrace{\frac{N(L - \hat{H})}{8}}_{\text{(iii)}}.
++ \underbrace{\frac{\text{padding}}{8}}_{\text{(ii)}},
+\quad\text{onde } \frac{N\hat{H}}{8} + \text{(iii)} = \frac{NL}{8}\ (8/L).
 \]
-Quantificando nos dois maiores arquivos compressíveis:
+Logo, a parcela \textbf{(iii)} reduz o limite de Shannon $8/\hat{H}$ para o limite de Huffman $8/L$, enquanto \textbf{(i) + (ii)} reduzem $8/L$ para a taxa observada:
 \begin{itemize}
-    \item \textbf{Fonte sintética} ($8/L = \DecSynMaxRatio$ vs.\ taxa observada $\DecSynObsRatio$): (i) cabeçalho $= \DecSynHeaderB$~B; (ii) \emph{zero-padding} $= \DecSynPadBits$~bits ($\DecSynPadB$~B); (iii) redundância dos comprimentos inteiros $= \DecSynRedundB$~B (perda total acima da entropia: $\DecSynTotalLossB$~B).
-    \item \textbf{Texto em português} ($8/L = \DecTxtMaxRatio$ vs.\ taxa observada $\DecTxtObsRatio$): (i) cabeçalho $= \DecTxtHeaderB$~B; (ii) \emph{zero-padding} $= \DecTxtPadBits$~bits ($\DecTxtPadB$~B); (iii) redundância inteira $= \DecTxtRedundB$~B (perda total acima da entropia: $\DecTxtTotalLossB$~B).
+    \item \textbf{Fonte sintética} ($8/\hat{H} = \DecSynShannonRatio \to 8/L = \DecSynMaxRatio \to \text{obs.\ } \DecSynObsRatio$): (i) cabeçalho $= \DecSynHeaderB$~B; (ii) \emph{zero-padding} $= \DecSynPadBits$~bits ($\DecSynPadB$~B; soma $\text{(i)}+\text{(ii)} = \DecSynHeaderPadB$~B); (iii) redundância inteira $= \DecSynRedundB$~B (total acima da entropia: $\DecSynTotalLossB$~B).
+    \item \textbf{Texto em português} ($8/\hat{H} = \DecTxtShannonRatio \to 8/L = \DecTxtMaxRatio \to \text{obs.\ } \DecTxtObsRatio$): (i) cabeçalho $= \DecTxtHeaderB$~B; (ii) \emph{zero-padding} $= \DecTxtPadBits$~bits ($\DecTxtPadB$~B; soma $\text{(i)}+\text{(ii)} = \DecTxtHeaderPadB$~B); (iii) redundância inteira $= \DecTxtRedundB$~B (total acima da entropia: $\DecTxtTotalLossB$~B).
 \end{itemize}
-Para arquivos na casa dos megabytes, cabeçalho e \emph{padding} são residuais, enquanto a quantização inteira dos comprimentos de palavra-código ($L - \hat{H}$) responde por mais de 98\% da perda acima da entropia.
+Em arquivos de vários megabytes, cabeçalho e \emph{padding} são residuais, e a quantização inteira dos comprimentos ($L - \hat{H} > 0$) representa mais de 98\% do sobrecusto acima da entropia.
 
 \subsection{Comportamento no Arquivo Já Comprimido}
-Para \texttt{Rationality - From AI to Zombies.zip} (\CompOrig~B), a saída atingiu \CompFinal~B (+ \CompOverhead~B), correspondendo à taxa exata $18.668.276 / 18.668.803 \approx 0{,}999972 < 1$ (arredondada para \CompRatio\ com 4 casas na Tabela~\ref{tab:resultados}). Como o DEFLATE interno do ZIP já eliminou a redundância estatística, a distribuição de bytes torna-se quase uniforme ($\hat{H} = \CompH$~bits/símbolo), forçando $L = \CompL$~bits/símbolo e tornando a expansão causada pelos 527 bytes de cabeçalho inevitável.
+Para \texttt{Rationality - From AI to Zombies.zip} (\CompOrig~B), a saída atingiu \CompFinal~B (+ \CompOverhead~B), resultando na taxa $\CompRatio < 1$. Como o DEFLATE interno do ZIP já eliminou a redundância estatística, a distribuição de bytes é quase uniforme ($\hat{H} = \CompH$~bits/símbolo), forçando $L = \CompL$~bits/símbolo e tornando a expansão de 527 bytes do cabeçalho inevitável.
 
 \subsection{Caso Degenerado: Símbolo Único Repetido $10^6$ Vezes}
 Com apenas um símbolo distinto ($\hat{H} = 0$), a fila de prioridade do algoritmo de Huffman encerra imediatamente com uma raiz única na profundidade 0, produzindo uma palavra-código vazia (0 bits). Aplicado literalmente, isso geraria payload vazio e laço infinito na decodificação.
 
-Adotamos o modo \texttt{1} no cabeçalho \texttt{HUF1}: armazenam-se apenas metadados fixos, $N = \RepOrig$ e o símbolo único em \RepComp~bytes, com 0 bits de payload ($L = 0$) e taxa de $\RepRatio\times$ ($71.428{,}57$). Como uma fonte determinística tem entropia nula e requer apenas a descrição do par $(\text{símbolo}, N)$ em $\mathcal{O}(\log N)$ bits ($\approx 10$--14 bytes), a solução aproxima-se do limite teórico e preserva $\hat{H} \le L < \hat{H} + 1$ ($0 \le 0 < 1$).
+Adotamos o modo \texttt{1} no cabeçalho \texttt{HUF1}: gravam-se a assinatura (4 B), o modo (1 B), $N = \RepOrig$ em \texttt{uint64} (8 B) e o símbolo único (1 B), totalizando \RepComp~bytes e 0 bits de payload ($L = 0$), com taxa observada de $\RepRatio\times$. Teoricamente, como a fonte é determinística ($H(X)=0$), a taxa limite tende a $\infty$ quando $N\to\infty$; para $N=10^6$, a descrição mínima de $(\text{símbolo}, N)$ exige $\log_2(256) + \lceil\log_2(10^6)\rceil = 8 + 20 = 28$~bits ($\approx 3{,}5\text{--}4$~bytes, taxa $\approx 250.000\times$). Os 10 bytes adicionais do nosso arquivo vêm exclusivamente do cabeçalho de largura fixa (\texttt{uint64} + magic), mantendo válida a desigualdade estrita $\hat{H} \le L < \hat{H} + 1$ ($0 \le 0 < 1$).
 
 \subsection{Imagem BMP vs.\ Compressão PNG}
-Na imagem \texttt{foto.bmp} (\BmpOrig~B, $\hat{H} = \BmpH$~bits/símbolo, $L = \BmpL$~bits/símbolo), Huffman gerou \BmpHuffBytes~B (taxa \BmpHuffRatio), enquanto PNG sem perdas gerou \BmpPngBytes~B (taxa \BmpPngRatio). A diferença decorre do modelo de fonte: nosso compactador assume fonte sem memória de ordem 0 (bytes independentes), ignorando correlação espacial 2D entre pixels vizinhos. Já o PNG aplica filtros preditivos por linha (\emph{Sub}, \emph{Up}, \emph{Paeth}) que concentram os resíduos próximos de zero antes de comprimi-los com DEFLATE (LZ77 + Huffman).
+Na imagem \texttt{foto.bmp} (\BmpOrig~B, $\hat{H} = \BmpH$~bits/símbolo, $L = \BmpL$~bits/símbolo), Huffman obteve \BmpHuffBytes~B (taxa \BmpHuffRatio), enquanto PNG sem perdas obteve \BmpPngBytes~B (taxa \BmpPngRatio). Nosso compactador assume fonte sem memória de ordem 0 (bytes independentes), ignorando a correlação espacial 2D entre pixels vizinhos. O PNG aplica filtros preditivos por linha (\emph{Sub}, \emph{Up}, \emph{Paeth}) que concentram os resíduos próximos de zero antes do DEFLATE (LZ77 + Huffman) --- efeito que é inclusive favorecido pelo fato de a foto original ter passado por quantização DCT em blocos $8\times 8$ do JPEG da câmera antes da conversão para BMP, suavizando variações locais de alta frequência.
 
 \subsection{Ordenação por Taxa de Compressão e Estrutura Estatística}
 Ordenando o corpus da maior para a menor taxa de compressão:
 \ListaOrdenada
-A ordem é ditada pela concentração da distribuição marginal de bytes ($\hat{H}$): no topo ficam fontes de suporte pequeno ou forte assimetria (símbolo único com $\hat{H}=0$, fonte geométrica com 8 símbolos e $\hat{H}=2{,}14$, e texto em português com $\hat{H}=4{,}56$). Em seguida vêm o áudio WAV PCM ($\hat{H}=6{,}92$, taxa $1{,}1508$) e o BMP ($\hat{H}=7{,}33$, taxa $1{,}0873$): pausas e amplitudes menores na voz concentram os bytes mais significativos do PCM 16 bits um pouco mais que os canais RGB da foto. Na base ficam o ZIP e o caso quase uniforme ($\hat{H}\approx 8$), além dos arquivos de 1 B e 0 B dominados pelo tamanho fixo do cabeçalho.
+A hierarquia reflete a concentração da distribuição marginal de bytes ($\hat{H}$): no topo estão o símbolo único ($\hat{H}=0$), a fonte geométrica com suporte de 8 símbolos ($\hat{H}=\SynHEmpFour$) e o texto em português ($\hat{H}=\TxtHFour$). Em seguida vêm o áudio WAV PCM ($\hat{H}=\WavH$, taxa \WavRatio) e o BMP ($\hat{H}=\BmpHFour$, taxa \BmpHuffRatio): pausas e amplitudes baixas na fala concentram os bytes mais significativos do PCM 16 bits mais do que os canais RGB da foto. Para o ZIP e a Borda~(d), ambos atingem $L = 8{,}0000$~bits/símbolo e cabeçalho de 527~B ($\text{Taxa} = N/(N+527)$); logo, o ZIP (\CompRatio) fica acima da Borda~(d) (\UniRatio) exclusivamente pela maior diluição do cabeçalho fixo pelo tamanho $N$ ($18{,}67$~MB vs.\ $1{,}02$~MB). Na base ficam as bordas de 1~B e 0~B, dominadas pelo cabeçalho.
 
 % ==============================================================================
 % APÊNDICE A
 % ==============================================================================
 \clearpage
 \appendix
-\addtocontents{toc}{\protect\medskip\protect\noindent\textbf{Apêndice}\par\protect\smallskip}
+\addtocontents{toc}{\protect\medskip\protect\noindent\textbf{Apêndice (Documentação de Uso de IA)}\par\protect\smallskip}
 \setcounter{section}{1}
 \setcounter{subsection}{0}
 \renewcommand{\thesubsection}{A.\arabic{subsection}}
 \phantomsection
 \section*{Apêndice A -- Documentação do Uso de Ferramentas de IA (Parte IV)}
 \addcontentsline{toc}{section}{Apêndice A -- Documentação do Uso de Ferramentas de IA (Parte IV)}
+\small
 
 \subsection{Ferramentas Utilizadas e Divisão Real do Trabalho}
 Utilizou-se o assistente \textbf{Antigravity (Gemini 4)}. Com total transparência sobre a autoria:
 \begin{itemize}
     \item \textbf{Gerado pelo agente de IA (sob direção da dupla)}: todo o código-fonte (\texttt{huffman.py}, \texttt{gerador\_sintetico.py}, \texttt{rodar\_experimentos.py}, \texttt{empacotar\_entrega.py}, \texttt{tests/test\_huffman.py}), a redação/estruturação do relatório em LaTeX (\texttt{relatorio.tex}), a automação da tabela e SHA-256, o \texttt{README.md}, a conversão JPEG$\to$BMP, a inspeção do WAV e a publicação do repositório GitHub.
-    \item \textbf{Realizado integralmente pela dupla}: decisões de projeto no planejamento (Python 3.11, pipeline parametrizada, tratamento do caso degenerado com $L=0$), captura da fotografia, gravação do áudio WAV PCM, seleção da Bíblia em texto plano e do arquivo ZIP, fornecimento das matrículas ($m=4$), auditoria do corpus e revisão crítica dos entregáveis.
+    \item \textbf{Realizado integralmente pela dupla}: decisões de projeto no planejamento (Python 3.11, pipeline parametrizada, tratamento do caso degenerado com $L=0$), captura da fotografia, gravação do áudio WAV PCM, seleção da Bíblia em texto plano e do arquivo ZIP, fornecimento das matrículas ($m=4$), auditoria do corpus e direção das revisões críticas.
 \end{itemize}
 
 \subsection{Histórico Completo de Prompts e Contexto Executado}
 {\footnotesize
-\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\begin{enumerate}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}
     \item \emph{``Faça o trabalho especificado no arquivo .pdf''} --- Leitura de \texttt{projeto final.pdf}, inventário do ambiente e início do planejamento.
-    \item \emph{``Pode ser em python mesmo''} --- Escolha de Python 3.11.3 como linguagem de implementação.
-    \item \emph{``Pode fazer a entrega completa''} --- Definição do escopo completo (código, pipeline, README, relatório PDF e anexo de IA).
-    \item \emph{``Pode gerar a pipeline parametrizada''} --- Escolha de pipeline com fixtures temporárias e regeneração em um comando.
-    \item \emph{``Siga o recomendado''} --- Adoção de 0 bits de payload com reconstrução pelo cabeçalho ($L=0$) no caso degenerado.
-    \item \emph{``sim''} / \emph{``Aprovado''} / \emph{``Salve o plano''} --- Confirmação do checkpoint, aprovação e gravação de \texttt{PLAN.md}.
-    \item \emph{``Execute o plano em PLAN.md''} --- Implementação das 4 fases, testes unitários, pipeline inicial, PDF e commits Git.
+    \item \emph{``Pode ser em python mesmo''} / \emph{``Pode fazer a entrega completa''} / \emph{``Pode gerar a pipeline parametrizada''} / \emph{``Siga o recomendado''} / \emph{``sim''} / \emph{``Aprovado''} / \emph{``Salve o plano''} --- Definição de Python 3.11, escopo completo, pipeline parametrizada, modo degenerado com $L=0$ e gravação de \texttt{PLAN.md}.
+    \item \emph{``Execute o plano em PLAN.md''} --- Implementação das 4 fases, suíte de testes, pipeline inicial, compilação do PDF e commits Git.
     \item \emph{``É possível gerar um arquivo .bmp a partir de um jpeg...''} e \emph{``Adicionei ao corpus real uma foto em jpeg, transforme-a em .bmp''} --- Esclarecimento técnico e conversão para \texttt{corpus/real/foto.bmp} (RGB 24 bits).
-    \item \emph{``Tem um arquivo .wav na pasta tbm, modifique-o para ficar no padrão que o algoritmo reconhece. Uma pergunta, O trabalho especifica o que deve estar contido no arquivo .zip/.jpg/.mp3?''} --- Verificação do WAV PCM nativo e checagem da Parte II.2.
-    \item \emph{``Já estão aí todos os arquivos necessários?''} --- Auditoria de \texttt{corpus/real/} apontando texto inicial $<1$~MB e dois arquivos comprimidos.
-    \item \emph{``O valores da matrícula são 211027302 e 211038502''} --- Cálculo de $m=4$ ($k=8, r=0{,}55$) e registro das matrículas.
-    \item \emph{``O arquivo .txt agora se adequa?''} e \emph{``Faça isto''} --- Validação de \texttt{biblia-em-txt.txt} (4,05~MB) e execução definitiva da pipeline.
-    \item \emph{``O nome dos integrantes é Nathan Kaufmann Fonseca e Taariq De Jesus Padilha''} --- Atualização dos nomes no README e PDF.
-    \item \emph{``Agora, crie um repositório no github para que eu possa compartilhar tudo o que está feito com meu colega.''} --- Criação de \texttt{https://github.com/Nathankfonseca/ene0211-huffman} e push do histórico.
-    \item \emph{``Me faça um relatório com todos os prompts e tarefas...''}, \emph{``Transforme o relatório em um arquivo .md''}, \emph{``...inclua um resumo de como o prompt padrão que eu utilizo em todas as conversas funciona''} e \emph{``Faça isto''} --- Geração e push de \texttt{relatorio\_prompts\_tarefas.md}.
-    \item \emph{``Ainda sinto que o relatório principal... está um pouco mal escrito... faltando a parte solicitada sobre quanto foi realizado por agentes de IA e quanto por alunos''} --- Reescrita natural do relatório e adição da declaração sincera da Parte IV.
-    \item \emph{``Me explique o que cada parte do código faz... O relatório principal deve ser mais organizado, com um sumário...''}, \emph{``Na tabela, b/s pode ser interpretado como bits/segundo...''} e \emph{``Faça com que o relatório possua uma primeira página só de capa...''} --- Ajustes finais de capa com logo da UnB, sumário dedicado, unidade \texttt{bits/símbolo} e organização do Apêndice A.
+    \item \emph{``Tem um arquivo .wav na pasta tbm, modifique-o para ficar no padrão que o algoritmo reconhece. Uma pergunta, O trabalho especifica o que deve estar contido no arquivo .zip/.jpg/.mp3?''} --- Inspeção do WAV PCM nativo e verificação da Parte II.2.
+    \item \emph{``Já estão aí todos os arquivos necessários?''}, \emph{``O valores da matrícula são 211027302 e 211038502''}, \emph{``O arquivo .txt agora se adequa?''} e \emph{``Faça isto''} --- Auditoria de \texttt{corpus/real/}, cálculo de $m=4$ ($k=8, r=0{,}55$), validação de \texttt{biblia-em-txt.txt} (4,05~MB) e execução definitiva da pipeline.
+    \item \emph{``O nome dos integrantes é Nathan Kaufmann Fonseca e Taariq De Jesus Padilha''} e \emph{``Agora, crie um repositório no github...''} --- Registro dos nomes e criação de \texttt{https://github.com/Nathankfonseca/ene0211-huffman}.
+    \item \emph{``Me faça um relatório com todos os prompts e tarefas...''}, \emph{``Transforme o relatório em um arquivo .md''}, \emph{``...inclua um resumo de como o prompt padrão que eu utilizo em todas as conversas funciona''} e \emph{``Este novo relatório já está no repositório do git?''} / \emph{``Faça isto''} --- Geração e push de \texttt{relatorio\_prompts\_tarefas.md}.
+    \item \emph{``Ainda sinto que o relatório principal... está um pouco mal escrito... faltando a parte solicitada sobre quanto foi realizado por agentes de IA e quanto por alunos''} --- Reescrita natural do relatório e declaração sincera da Parte IV.
+    \item \emph{``Me explique o que cada parte do código faz... O relatório principal deve ser mais organizado, com um sumário...''}, \emph{``Na tabela, b/s pode ser interpretado como bits/segundo...''} e \emph{``Faça com que o relatório possua uma primeira página só de capa...''} --- Explicação da arquitetura, unidade \texttt{bits/símbolo}, capa com logo da UnB e sumário dedicado.
+    \item \emph{``Aponte um agente para encontrar falhas no código e relatório... O outro agente deve representar o aluno...''}, \emph{``Enquanto espera pela resposta do subagente, atualize os arquivos que estiverem desatualizados no github''} e \emph{``Aplique todas as correções, inclua todos os novos prompts no relatorio\_prompts\_tarefas e no apêndice do relatório.''} --- Revisão adversarial multiagente (Professor vs.\ Aluno) e aplicação de todas as correções \texttt{P1}--\texttt{P13}.
 \end{enumerate}
 }
 
 \subsection{Prompt Padrão Utilizado nas Conversas no Antigravity}
-Todas as interações no ambiente foram regidas por uma regra global personalizada do usuário denominada \textbf{``The Dry-Run Interview -- Ten Tracks, Zero Inventions''}, cujo funcionamento baseia-se em cinco pilares:
-\begin{itemize}
-    \item \textbf{Restrição do executor estranho}: antes de escrever código, o assistente produz um plano completo e autossuficiente que possa ser executado por outra sessão sem memória da conversa.
-    \item \textbf{Disciplina de evidências (Zero Invenções)}: toda afirmação factual é rotulada como \texttt{(user)}, \texttt{(verified: fonte)} ou \texttt{[assumed: padrão -- risco]}, proibindo inventar versões, medições ou APIs não verificadas.
-    \item \textbf{Consultar antes de perguntar}: fatos verificáveis em arquivos locais ou comandos são checados diretamente, reservando perguntas apenas para decisões que alteram o plano.
-    \item \textbf{Contrato de perguntas}: no máximo uma pergunta por turno (limite de 14), acompanhada de linha de status (\texttt{Locked}, \texttt{Open forks}) e uma opção \texttt{Recommended:} justificada.
-    \item \textbf{Fluxo em 5 etapas}: inventário/reconhecimento silencioso, ensaio de construção com seleção de trilha e mapeamento de riscos (\emph{landmines}), entrevista com \emph{checkpoint} intermediário, aprovação com \emph{Assumptions Ledger} e entrega do plano validado.
-\end{itemize}
+As interações seguiram a regra global do usuário \textbf{``The Dry-Run Interview -- Ten Tracks, Zero Inventions''}: (i) \emph{restrição do executor estranho} (gerar plano autossuficiente antes de codificar); (ii) \emph{disciplina Zero Invenções} (rotular fatos como \texttt{(user)}, \texttt{(verified: fonte)} ou \texttt{[assumed: padrão -- risco]}); (iii) \emph{consultar antes de perguntar}; (iv) \emph{uma pergunta por turno} (teto de 14) com recomendação justificada; e (v) \emph{fluxo em 5 etapas} (reconhecimento, ensaio/riscos, entrevista com \emph{checkpoint}, aprovação com \emph{Assumptions Ledger} e entrega).
 
 \subsection{Erros, Imprecisões e Limitações Técnicas Identificados e Corrigidos}
-\begin{enumerate}
-    \item \textbf{Inconsistência por arredondamento na Seção 4.4}: o texto inicial imprimia \emph{``taxa $1.0000 < 1$''} para o ZIP porque a macro arredondava $0{,}999972$ para 4 casas. Corrigido explicitando a taxa exata ($0{,}999972 < 1$) e o acréscimo de 527~B.
-    \item \textbf{Precedência na detecção do arquivo comprimido}: \texttt{rodar\_experimentos.py} buscava \texttt{*.jpg}/\texttt{*.jpeg} antes de \texttt{*.zip}, o que selecionaria a foto original em \texttt{.jpeg} em vez do ZIP escolhido. Corrigido removendo o \texttt{.jpeg} de \texttt{corpus/real/} após a conversão para BMP.
-    \item \textbf{Sintaxe incompatível com PowerShell 5.1}: o agente usou \texttt{\&\&} para encadear comandos, gerando erro de parser no Windows PowerShell 5.1. Corrigido usando \texttt{;} com checagem explícita de \texttt{\$LASTEXITCODE}.
-    \item \textbf{Abreviação ambígua \texttt{b/s} e coleta automática de texto $\ge 1$~MB}: o agente usou \texttt{b/s} (confundível com bits/segundo) e falhou em baixar texto $\ge 1$~MB do Gutenberg (HTTP~503) e GitHub (HTTP~404). Corrigido com \texttt{bits/símbolo} por extenso na tabela/texto e fornecimento manual de \texttt{biblia-em-txt.txt} (4,05~MB).
+\begin{enumerate}\setlength{\itemsep}{1pt}
+    \item \textbf{Complexidade descritiva no caso degenerado (Seção 4.5)}: a versão inicial estimava $\mathcal{O}(\log N)$ em 10--14~B; corrigido para $\log_2(256)+\lceil\log_2(10^6)\rceil = 28$~bits ($\approx 3{,}5\text{--}4$~B), distinguindo o mínimo teórico dos 14~B do cabeçalho fixo \texttt{HUF1}.
+    \item \textbf{Separação entre limites de Shannon ($8/\hat{H}$) e de Huffman ($8/L$) (Seção 4.3)}: o texto inicial somava a redundância inteira $(L-\hat{H})N/8$ às perdas abaixo de $8/L$; corrigido explicitando que a redundância inteira reduz $8/\hat{H}$ para $8/L$, enquanto cabeçalho e \emph{padding} reduzem $8/L$ para a taxa observada.
+    \item \textbf{Validação de bits nulos no \emph{zero-padding} e $0/0$ no JSON (\texttt{huffman.py})}: \texttt{decompress\_bytes} verificava apenas a contagem de bits residuais sem checar \texttt{bit\_buf == 0}, não rejeitava \texttt{MODE\_HUFFMAN} com \texttt{orig\_size == 0} e retornava \texttt{l\_over\_h = 1.0} para $0/0$; corrigido com validação estrita, proteção em \texttt{default\_output\_path} para \texttt{.huff} literal, escrita atômica e \texttt{l\_over\_h = None}.
+    \item \textbf{Estatística assintótica de $\hat{H}$ (Seção 4.2)}: a comparação inicial entre uma única amostra de $5\times 10^6$ e 20 amostras de $10^3$ omitia o desvio-padrão teórico $\sigma_{\hat{H}} = \sigma_I/\sqrt{N}$ ($\sigma_I = 1{,}270848$~bits/símbolo) e o viés de Miller--Madow ($-0{,}00505$~bits/símbolo); corrigido programaticamente em \texttt{gerador\_sintetico.py}.
+    \item \textbf{Arredondamento da taxa do ZIP, unidade \texttt{b/s} e precedência no pipeline}: a taxa do ZIP ($0{,}999972 < 1$) aparecia como \texttt{1.0000} na Tabela~1 e a unidade estava abreviada como \texttt{b/s}; corrigido exibindo 6 casas para taxas próximas de 1, padronizando vírgula decimal, escrevendo \texttt{bits/símbolo} por extenso e bloqueando múltiplos arquivos comprimidos ambíguos em \texttt{rodar\_experimentos.py}.
 \end{enumerate}
 
 \subsection{Etapas Realizadas Integralmente pela Dupla}
-Nenhum trecho de código Python nem de LaTeX foi digitado manualmente linha a linha pelos alunos. A contribuição integralmente humana consistiu nas decisões de arquitetura e escopo no planejamento, na produção/coleta do corpus real (\texttt{foto.bmp}, \texttt{My recording 1.wav}, \texttt{biblia-em-txt.txt}, \texttt{Rationality - From AI to Zombies.zip}), no fornecimento das matrículas, na revisão crítica dos documentos (incluindo correções de unidade, clareza e estrutura) e no preparo individual para a arguição oral.
+Nenhum trecho de código Python nem de LaTeX foi digitado manualmente linha a linha pelos alunos. A contribuição integralmente humana consistiu nas decisões de arquitetura no planejamento, na produção/coleta do corpus real (\texttt{foto.bmp}, \texttt{My recording 1.wav}, \texttt{biblia-em-txt.txt}, \texttt{Rationality - From AI to Zombies.zip}), no fornecimento das matrículas, na revisão crítica dos documentos e no preparo individual para a arguição oral.
 
 \subsection{Revisão Crítica por Orquestrador e Subagentes (Pente-Fino)}
-Para auditar a qualidade técnica do código e do relatório antes da entrega final, a dupla instruiu o agente principal a atuar como \textbf{orquestrador} de uma simulação de banca avaliadora em três turnos com dois subagentes independentes de leitura (\emph{read-only}):
-\begin{itemize}
-    \item \textbf{Agente \texttt{professor\_avaliador}}: configurado com o papel do docente da disciplina para inspecionar rigorosamente todos os arquivos do projeto contra \texttt{projeto final.pdf}, buscando bugs de implementação, falhas de validação no bitstream, desvios de escopo e imprecisões matemáticas ou estatísticas.
-    \item \textbf{Agente \texttt{aluno\_defensor}}: configurado com o papel da dupla para analisar cada apontamento do professor, defender escolhas de projeto justificadas (como a convenção de saída \texttt{-d arq.huff -> arq} baseada no exemplo do enunciado) e reconhecer falhas reais propondo correções exatas.
-\end{itemize}
-No Turno~1, o \texttt{professor\_avaliador} levantou 13 apontamentos (\texttt{P1} a \texttt{P13}), incluindo a necessidade de detalhar a edição da Bíblia e a semente da borda~(d), a distinção entre o limite teórico $\lceil\log_2 N\rceil+8 \approx 28$~bits ($\approx 3{,}5\text{--}4$~B) e os 14~B do cabeçalho fixo \texttt{HUF1} no caso degenerado, a separação entre os limites $8/\hat{H}$ e $8/L$, o cálculo do desvio-padrão assintótico $\sigma_{\hat{H}} = \sigma_I/\sqrt{N}$ ($\sigma_I \approx 1{,}2708$~bits/símbolo) e do viés de Miller--Madow, e validações adicionais em \texttt{decompress\_bytes} (verificação de bits nulos no \emph{zero-padding}). No Turno~2, o \texttt{aluno\_defensor} respondeu ponto a ponto com defesas e propostas de correção. No Turno~3, o \texttt{professor\_avaliador} auditou a réplica (chegando a corrigir o valor numérico de $\sigma_I$ calculado pelo aluno defensor) e emitiu o veredito final consolidado.
+Por comando da dupla, o agente principal atuou como \textbf{orquestrador} de uma simulação de avaliação em três turnos entre dois subagentes independentes: \texttt{professor\_avaliador} (que auditou todo o projeto contra \texttt{projeto final.pdf} e levantou 13 apontamentos, \texttt{P1}--\texttt{P13}) e \texttt{aluno\_defensor} (que defendeu a convenção CLI \texttt{-d arq.huff -> arq} com base no enunciado e propôs correções para os pontos procedentes). No Turno~3, o \texttt{professor\_avaliador} validou a defesa parcial, corrigiu o cálculo de $\sigma_I = 1{,}270848$~bits/símbolo na réplica do aluno e aprovou a lista final de correções aplicadas nesta versão.
 
 \end{document}

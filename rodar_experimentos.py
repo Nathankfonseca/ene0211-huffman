@@ -17,13 +17,15 @@ import sys
 import wave
 import zipfile
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 import numpy as np
 from PIL import Image
 
 from gerador_sintetico import generate_synthetic_file, resolve_m
 from huffman import compress_file, decompress_file
+
+ROOT_DIR = Path(__file__).resolve().parent
 
 
 def sha256_file(path: Path) -> str:
@@ -53,7 +55,6 @@ def ensure_edge_cases(bordas_dir: Path) -> List[Tuple[str, str, Path, str]]:
 
     p_uni = bordas_dir / "borda_d_uniforme_256.bin"
     rng = np.random.default_rng(123)
-    # 256 símbolos com frequências muito próximas (~4000 +- 2 cada)
     counts = np.array([4000 + int(x) for x in rng.integers(-2, 3, size=256)])
     buf = np.repeat(np.arange(256, dtype=np.uint8), counts)
     rng.shuffle(buf)
@@ -111,20 +112,39 @@ def create_fixture_texto_pt(path: Path) -> None:
     path.write_bytes((bloco * repeticoes)[:1_100_000])
 
 
+def _validate_bmp_24bit_uncompressed(path: Path) -> None:
+    with Image.open(path) as img:
+        if img.format != "BMP" or img.mode != "RGB":
+            raise ValueError(f"Arquivo BMP inválido ({path.name}): esperado formato BMP RGB 24 bits.")
+        if img.info.get("compression", 0) != 0:
+            raise ValueError(f"Arquivo BMP ({path.name}) possui compressão interna; esperado BI_RGB sem compressão.")
+
+
+def _validate_wav_pcm_uncompressed(path: Path) -> None:
+    with wave.open(str(path), "rb") as wf:
+        if wf.getcomptype() != "NONE":
+            raise ValueError(f"Arquivo WAV ({path.name}) não é PCM linear sem compressão.")
+
+
 def find_real_or_fixture_files(
     corpus_dir: Path,
     fixtures_dir: Path,
     allow_fixtures: bool,
 ) -> Tuple[List[Tuple[str, str, Path, str, bool]], bool]:
-    """Localiza os 4 arquivos reais em corpus_dir ou gera fixtures quando permitido."""
+    """Localiza os 4 arquivos reais em corpus_dir (case-insensitive) ou gera fixtures."""
     corpus_dir.mkdir(parents=True, exist_ok=True)
     fixtures_dir.mkdir(parents=True, exist_ok=True)
     used_fixtures = False
     items: List[Tuple[str, str, Path, str, bool]] = []
 
+    all_files = sorted(p for p in corpus_dir.iterdir() if p.is_file())
+
     # 1. Texto em português >= 1 MB
-    txt_candidates = sorted(corpus_dir.glob("*.txt"))
-    txt_real = next((p for p in txt_candidates if p.name != "README_CORPUS.txt" and p.stat().st_size >= 1_048_576), None)
+    txt_candidates = [
+        p for p in all_files
+        if p.suffix.lower() == ".txt" and p.name != "README_CORPUS.txt" and p.stat().st_size >= 1_048_576
+    ]
+    txt_real = txt_candidates[0] if txt_candidates else None
     if txt_real is not None:
         items.append(("texto_pt", "Texto em português", txt_real, f"Real: {txt_real.name}", False))
     elif allow_fixtures:
@@ -135,9 +155,11 @@ def find_real_or_fixture_files(
     else:
         raise FileNotFoundError("Falta texto em português (>= 1 MB) em corpus/real/.")
 
-    # 2. Imagem BMP 24 bits
-    bmp_real = next(iter(sorted(corpus_dir.glob("*.bmp"))), None)
+    # 2. Imagem BMP 24 bits sem compressão
+    bmp_candidates = [p for p in all_files if p.suffix.lower() == ".bmp"]
+    bmp_real = bmp_candidates[0] if bmp_candidates else None
     if bmp_real is not None:
+        _validate_bmp_24bit_uncompressed(bmp_real)
         items.append(("imagem_bmp", "Imagem BMP 24 bits", bmp_real, f"Real: {bmp_real.name}", False))
     elif allow_fixtures:
         p_fix = fixtures_dir / "foto_fixture.bmp"
@@ -147,9 +169,11 @@ def find_real_or_fixture_files(
     else:
         raise FileNotFoundError("Falta imagem BMP 24 bits em corpus/real/.")
 
-    # 3. Áudio WAV PCM
-    wav_real = next(iter(sorted(corpus_dir.glob("*.wav"))), None)
+    # 3. Áudio WAV PCM sem compressão
+    wav_candidates = [p for p in all_files if p.suffix.lower() == ".wav"]
+    wav_real = wav_candidates[0] if wav_candidates else None
     if wav_real is not None:
+        _validate_wav_pcm_uncompressed(wav_real)
         items.append(("audio_wav", "Áudio WAV PCM", wav_real, f"Real: {wav_real.name}", False))
     elif allow_fixtures:
         p_fix = fixtures_dir / "audio_fixture.wav"
@@ -160,12 +184,19 @@ def find_real_or_fixture_files(
         raise FileNotFoundError("Falta áudio WAV PCM em corpus/real/.")
 
     # 4. Arquivo já comprimido (JPEG, MP3 ou ZIP)
-    comp_candidates: List[Path] = []
-    for ext in ("*.jpg", "*.jpeg", "*.mp3", "*.zip"):
-        comp_candidates.extend(sorted(corpus_dir.glob(ext)))
+    comp_candidates = [
+        p for p in all_files if p.suffix.lower() in {".jpg", ".jpeg", ".mp3", ".zip"}
+    ]
+    if len(comp_candidates) > 1:
+        names = ", ".join(p.name for p in comp_candidates)
+        raise ValueError(
+            f"Múltiplos arquivos já comprimidos encontrados em {corpus_dir}: {names}. "
+            "Mantenha apenas o arquivo escolhido na pasta."
+        )
     comp_real = comp_candidates[0] if comp_candidates else None
     if comp_real is not None:
-        items.append(("comprimido", f"Arquivo já comprimido ({comp_real.suffix.upper().lstrip('.')})", comp_real, f"Real: {comp_real.name}", False))
+        ext_lbl = comp_real.suffix.upper().lstrip(".")
+        items.append(("comprimido", f"Arquivo já comprimido ({ext_lbl})", comp_real, f"Real: {comp_real.name}", False))
     elif allow_fixtures:
         p_fix = fixtures_dir / "comprimido_fixture.zip"
         create_fixture_compressed(p_fix)
@@ -189,6 +220,18 @@ def fmt_int(val: int) -> str:
     return f"{val:,}".replace(",", ".")
 
 
+def fmt_dec(val: float, digits: int = 4) -> str:
+    return f"{val:.{digits}f}".replace(".", ",")
+
+
+def fmt_ratio(ratio: float, orig_bytes: int, comp_bytes: int) -> str:
+    if orig_bytes == 0:
+        return "0,0000"
+    if comp_bytes != orig_bytes and abs(ratio - 1.0) < 5e-5:
+        return fmt_dec(ratio, 6)
+    return fmt_dec(ratio, 4)
+
+
 def generate_latex_results(results: dict, tex_path: Path) -> None:
     """Gera relatorio/resultados_auto.tex com tabela III.1, SHA-256 e macros numéricas."""
     rows = results["corpus"]
@@ -208,66 +251,84 @@ def generate_latex_results(results: dict, tex_path: Path) -> None:
     else:
         lines.append("\\newcommand{\\BannerFixture}{}")
 
-    # Macros da fonte sintética
-    lines.extend([
-        f"\\newcommand{{\\SynM}}{{{syn['m']}}}",
-        f"\\newcommand{{\\SynK}}{{{syn['k']}}}",
-        f"\\newcommand{{\\SynR}}{{{syn['r']:.2f}}}",
-        f"\\newcommand{{\\SynHTheor}}{{{syn['h_theoretical']:.6f}}}",
-        f"\\newcommand{{\\SynHEmp}}{{{syn['h_empirical_5m']:.6f}}}",
-        f"\\newcommand{{\\SynDiffFiveM}}{{{syn['abs_diff_5m']:.6f}}}",
-        f"\\newcommand{{\\SynHEmpOneK}}{{{syn['h_empirical_1k_sample']:.6f}}}",
-        f"\\newcommand{{\\SynMeanDiffOneK}}{{{syn['mean_abs_diff_1k']:.6f}}}",
-        f"\\newcommand{{\\SynMaxDiffOneK}}{{{syn['max_abs_diff_1k']:.6f}}}",
-    ])
-
     syn_row = next(r for r in rows if r["key"] == "sintetico")
     txt_row = next(r for r in rows if r["key"] == "texto_pt")
     comp_row = next(r for r in rows if r["key"] == "comprimido")
     rep_row = next(r for r in rows if r["key"] == "borda_c")
     bmp_row = next(r for r in rows if r["key"] == "imagem_bmp")
+    wav_row = next(r for r in rows if r["key"] == "audio_wav")
+    uni_row = next(r for r in rows if r["key"] == "borda_d")
 
     lines.extend([
-        f"\\newcommand{{\\SynL}}{{{syn_row['L']:.6f}}}",
-        f"\\newcommand{{\\SynRatio}}{{{syn_row['ratio']:.4f}}}",
+        f"\\newcommand{{\\SynM}}{{{syn['m']}}}",
+        f"\\newcommand{{\\SynK}}{{{syn['k']}}}",
+        f"\\newcommand{{\\SynR}}{{{fmt_dec(syn['r'], 2)}}}",
+        f"\\newcommand{{\\SynHTheor}}{{{fmt_dec(syn['h_theoretical'], 6)}}}",
+        f"\\newcommand{{\\SynHEmp}}{{{fmt_dec(syn['h_empirical_5m'], 6)}}}",
+        f"\\newcommand{{\\SynHEmpFour}}{{{fmt_dec(syn['h_empirical_5m'], 4)}}}",
+        f"\\newcommand{{\\SynDiffFiveM}}{{{fmt_dec(syn['abs_diff_5m'], 6)}}}",
+        f"\\newcommand{{\\SynZFiveM}}{{{fmt_dec(syn['z_score_5m'], 2)}}}",
+        f"\\newcommand{{\\SynSigmaI}}{{{fmt_dec(syn['sigma_i'], 6)}}}",
+        f"\\newcommand{{\\SynStdFiveM}}{{{fmt_dec(syn['theo_std_5m'], 6)}}}",
+        f"\\newcommand{{\\SynStdOneK}}{{{fmt_dec(syn['theo_std_1k'], 6)}}}",
+        f"\\newcommand{{\\SynMMBiasOneK}}{{{fmt_dec(abs(syn['miller_madow_bias_1k']), 5)}}}",
+        f"\\newcommand{{\\SynHEmpOneK}}{{{fmt_dec(syn['h_empirical_1k_sample'], 6)}}}",
+        f"\\newcommand{{\\SynMeanDiffOneK}}{{{fmt_dec(syn['mean_abs_diff_1k'], 6)}}}",
+        f"\\newcommand{{\\SynMaxDiffOneK}}{{{fmt_dec(syn['max_abs_diff_1k'], 6)}}}",
+        f"\\newcommand{{\\SynL}}{{{fmt_dec(syn_row['L'], 6)}}}",
+        f"\\newcommand{{\\SynRatio}}{{{fmt_dec(syn_row['ratio'], 4)}}}",
         f"\\newcommand{{\\TxtOrig}}{{{fmt_int(txt_row['orig_bytes'])}}}",
-        f"\\newcommand{{\\TxtH}}{{{txt_row['h_hat']:.6f}}}",
-        f"\\newcommand{{\\TxtL}}{{{txt_row['L']:.6f}}}",
-        f"\\newcommand{{\\TxtRatio}}{{{txt_row['ratio']:.4f}}}",
+        f"\\newcommand{{\\TxtH}}{{{fmt_dec(txt_row['h_hat'], 6)}}}",
+        f"\\newcommand{{\\TxtHFour}}{{{fmt_dec(txt_row['h_hat'], 4)}}}",
+        f"\\newcommand{{\\TxtL}}{{{fmt_dec(txt_row['L'], 6)}}}",
+        f"\\newcommand{{\\TxtRatio}}{{{fmt_dec(txt_row['ratio'], 4)}}}",
+        f"\\newcommand{{\\TxtShaShort}}{{{txt_row['sha256_orig'][:16]}}}",
+        f"\\newcommand{{\\WavOrig}}{{{fmt_int(wav_row['orig_bytes'])}}}",
+        f"\\newcommand{{\\WavH}}{{{fmt_dec(wav_row['h_hat'], 4)}}}",
+        f"\\newcommand{{\\WavL}}{{{fmt_dec(wav_row['L'], 4)}}}",
+        f"\\newcommand{{\\WavRatio}}{{{fmt_dec(wav_row['ratio'], 4)}}}",
+        f"\\newcommand{{\\WavShaShort}}{{{wav_row['sha256_orig'][:16]}}}",
         f"\\newcommand{{\\CompOrig}}{{{fmt_int(comp_row['orig_bytes'])}}}",
         f"\\newcommand{{\\CompFinal}}{{{fmt_int(comp_row['comp_bytes'])}}}",
-        f"\\newcommand{{\\CompH}}{{{comp_row['h_hat']:.6f}}}",
-        f"\\newcommand{{\\CompL}}{{{comp_row['L']:.6f}}}",
-        f"\\newcommand{{\\CompRatio}}{{{comp_row['ratio']:.4f}}}",
+        f"\\newcommand{{\\CompH}}{{{fmt_dec(comp_row['h_hat'], 6)}}}",
+        f"\\newcommand{{\\CompHFour}}{{{fmt_dec(comp_row['h_hat'], 4)}}}",
+        f"\\newcommand{{\\CompL}}{{{fmt_dec(comp_row['L'], 6)}}}",
+        f"\\newcommand{{\\CompRatio}}{{{fmt_ratio(comp_row['ratio'], comp_row['orig_bytes'], comp_row['comp_bytes'])}}}",
         f"\\newcommand{{\\CompOverhead}}{{{fmt_int(comp_row['comp_bytes'] - comp_row['orig_bytes'])}}}",
+        f"\\newcommand{{\\CompShaShort}}{{{comp_row['sha256_orig'][:16]}}}",
         f"\\newcommand{{\\RepOrig}}{{{fmt_int(rep_row['orig_bytes'])}}}",
         f"\\newcommand{{\\RepComp}}{{{fmt_int(rep_row['comp_bytes'])}}}",
-        f"\\newcommand{{\\RepRatio}}{{{fmt_int(int(round(rep_row['ratio'])))}}}",
+        f"\\newcommand{{\\RepRatio}}{{{fmt_dec(rep_row['ratio'], 4)}}}",
         f"\\newcommand{{\\BmpOrig}}{{{fmt_int(bmp_cmp['bmp_bytes'])}}}",
         f"\\newcommand{{\\BmpHuffBytes}}{{{fmt_int(bmp_cmp['huff_bytes'])}}}",
-        f"\\newcommand{{\\BmpHuffRatio}}{{{bmp_cmp['huff_ratio']:.4f}}}",
+        f"\\newcommand{{\\BmpHuffRatio}}{{{fmt_dec(bmp_cmp['huff_ratio'], 4)}}}",
         f"\\newcommand{{\\BmpPngBytes}}{{{fmt_int(bmp_cmp['png_bytes'])}}}",
-        f"\\newcommand{{\\BmpPngRatio}}{{{bmp_cmp['png_ratio']:.4f}}}",
-        f"\\newcommand{{\\BmpH}}{{{bmp_row['h_hat']:.6f}}}",
-        f"\\newcommand{{\\BmpL}}{{{bmp_row['L']:.6f}}}",
+        f"\\newcommand{{\\BmpPngRatio}}{{{fmt_dec(bmp_cmp['png_ratio'], 4)}}}",
+        f"\\newcommand{{\\BmpH}}{{{fmt_dec(bmp_row['h_hat'], 6)}}}",
+        f"\\newcommand{{\\BmpHFour}}{{{fmt_dec(bmp_row['h_hat'], 4)}}}",
+        f"\\newcommand{{\\BmpL}}{{{fmt_dec(bmp_row['L'], 6)}}}",
+        f"\\newcommand{{\\BmpShaShort}}{{{bmp_row['sha256_orig'][:16]}}}",
+        f"\\newcommand{{\\UniOrig}}{{{fmt_int(uni_row['orig_bytes'])}}}",
+        f"\\newcommand{{\\UniRatio}}{{{fmt_dec(uni_row['ratio'], 6)}}}",
     ])
 
-    # Macros da decomposição de perdas (2 arquivos: sintetico e texto_pt)
     for prefix, key in [("DecSyn", "sintetico"), ("DecTxt", "texto_pt")]:
         d = decomps[key]
         lines.extend([
-            f"\\newcommand{{\\{prefix}MaxRatio}}{{{d['upper_bound_ratio']:.4f}}}",
-            f"\\newcommand{{\\{prefix}ObsRatio}}{{{d['observed_ratio']:.4f}}}",
+            f"\\newcommand{{\\{prefix}ShannonRatio}}{{{fmt_dec(d['shannon_bound_ratio'], 4)}}}",
+            f"\\newcommand{{\\{prefix}MaxRatio}}{{{fmt_dec(d['upper_bound_ratio'], 4)}}}",
+            f"\\newcommand{{\\{prefix}ObsRatio}}{{{fmt_dec(d['observed_ratio'], 4)}}}",
             f"\\newcommand{{\\{prefix}HeaderB}}{{{fmt_int(d['header_bytes'])}}}",
             f"\\newcommand{{\\{prefix}PadBits}}{{{d['padding_bits']}}}",
-            f"\\newcommand{{\\{prefix}PadB}}{{{d['padding_bytes']:.3f}}}",
-            f"\\newcommand{{\\{prefix}RedundB}}{{{d['redundancy_bytes']:.1f}}}",
-            f"\\newcommand{{\\{prefix}TotalLossB}}{{{d['total_overhead_vs_entropy_bytes']:.1f}}}",
+            f"\\newcommand{{\\{prefix}PadB}}{{{fmt_dec(d['padding_bytes'], 3)}}}",
+            f"\\newcommand{{\\{prefix}HeaderPadB}}{{{fmt_dec(d['header_plus_padding_bytes'], 2)}}}",
+            f"\\newcommand{{\\{prefix}RedundB}}{{{fmt_dec(d['redundancy_bytes'], 1)}}}",
+            f"\\newcommand{{\\{prefix}TotalLossB}}{{{fmt_dec(d['total_overhead_vs_entropy_bytes'], 1)}}}",
         ])
 
     # Tabela III.1
     lines.append("\\newcommand{\\TabelaResultados}{%")
-    lines.append("\\begin{table}[htbp]")
+    lines.append("\\begin{table}[!htbp]")
     lines.append("\\centering")
     lines.append("\\caption{Resultados experimentais obtidos sobre o corpus completo.}")
     lines.append("\\label{tab:resultados}")
@@ -278,11 +339,11 @@ def generate_latex_results(results: dict, tex_path: Path) -> None:
     lines.append("Arquivo & Orig. (B) & \\begin{tabular}{@{}c@{}}$\\hat{H}$\\\\(bits/símbolo)\\end{tabular} & \\begin{tabular}{@{}c@{}}$L$\\\\(bits/símbolo)\\end{tabular} & Cab. (B) & Comp. (B) & Taxa & $L/\\hat{H}$ \\\\")
     lines.append("\\midrule")
     for r in rows:
-        ratio_str = f"{r['ratio']:.4f}" if r["orig_bytes"] > 0 else "0.0000"
-        lh_str = f"{r['l_over_h']:.4f}" if r["h_hat"] > 0 else "--"
+        ratio_str = fmt_ratio(r["ratio"], r["orig_bytes"], r["comp_bytes"])
+        lh_str = fmt_dec(r["l_over_h"], 4) if (r["l_over_h"] is not None and r["h_hat"] > 0) else "--"
         lines.append(
             f"{escape_tex(r['label'])} & {fmt_int(r['orig_bytes'])} & "
-            f"{r['h_hat']:.4f} & {r['L']:.4f} & {fmt_int(r['header_bytes'])} & "
+            f"{fmt_dec(r['h_hat'], 4)} & {fmt_dec(r['L'], 4)} & {fmt_int(r['header_bytes'])} & "
             f"{fmt_int(r['comp_bytes'])} & {ratio_str} & {lh_str} \\\\"
         )
     lines.append("\\bottomrule")
@@ -290,19 +351,21 @@ def generate_latex_results(results: dict, tex_path: Path) -> None:
     lines.append("\\end{table}%")
     lines.append("}")
 
-    # Tabela de ordenação por taxa de compressão (III.2.7)
+    # Lista ordenada por taxa de compressão (III.2.7)
     lines.append("\\newcommand{\\ListaOrdenada}{%")
     lines.append("\\begin{enumerate}")
     for r in ordered:
+        r_str = fmt_ratio(r["ratio"], r["orig_bytes"], r["comp_bytes"])
         lines.append(
-            f"\\item \\textbf{{{escape_tex(r['label'])}}}: taxa $= {r['ratio']:.4f}$ ($\\hat{{H}} = {r['h_hat']:.4f}$, $L = {r['L']:.4f}$)."
+            f"\\item \\textbf{{{escape_tex(r['label'])}}}: taxa $= {r_str}$ "
+            f"($\\hat{{H}} = {fmt_dec(r['h_hat'], 4)}$~bits/símbolo, $L = {fmt_dec(r['L'], 4)}$~bits/símbolo)."
         )
     lines.append("\\end{enumerate}%")
     lines.append("}")
 
     # Tabela de integridade SHA-256
     lines.append("\\newcommand{\\TabelaSha}{%")
-    lines.append("\\begin{table}[htbp]")
+    lines.append("\\begin{table}[!htbp]")
     lines.append("\\centering")
     lines.append("\\caption{Verificação de integridade byte a byte (SHA-256) para todos os arquivos.}")
     lines.append("\\label{tab:sha256}")
@@ -337,11 +400,9 @@ def run_pipeline(
     comp_dir.mkdir(parents=True, exist_ok=True)
     dec_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Fonte sintética
     syn_path = out_dir / "sintetico.bin"
     syn_info = generate_synthetic_file(syn_path, m=m_val, num_bytes=5_000_000, seed=42)
 
-    # 2. Arquivos reais / fixtures + 4 casos de borda
     real_items, used_fixtures = find_real_or_fixture_files(
         corpus_dir, out_dir / "fixtures", allow_fixtures=allow_fixtures
     )
@@ -381,12 +442,10 @@ def run_pipeline(
             **metrics,
         })
 
-    # Validação da fonte sintética: H(X) <= L < H(X) + 1
     syn_row = next(r for r in corpus_results if r["key"] == "sintetico")
     if not (syn_info["h_theoretical"] - 1e-6 <= syn_row["L"] < syn_info["h_theoretical"] + 1.0):
         raise AssertionError("L fora do intervalo [H(X), H(X)+1) na fonte sintética!")
 
-    # Decomposição das 3 causas de perda abaixo de 8/L
     loss_decomposition: Dict[str, dict] = {}
     for key in ("sintetico", "texto_pt"):
         r = next(item for item in corpus_results if item["key"] == key)
@@ -396,17 +455,18 @@ def run_pipeline(
         padding_bytes = r["padding_bits"] / 8.0
         header_bytes = r["header_bytes"]
         loss_decomposition[key] = {
+            "shannon_bound_ratio": (8.0 / r["h_hat"]) if r["h_hat"] > 0 else 0.0,
             "upper_bound_ratio": (8.0 / r["L"]) if r["L"] > 0 else 0.0,
             "observed_ratio": r["ratio"],
             "ideal_entropy_bytes": ideal_entropy_bytes,
             "header_bytes": header_bytes,
             "padding_bits": r["padding_bits"],
             "padding_bytes": padding_bytes,
+            "header_plus_padding_bytes": header_bytes + padding_bytes,
             "redundancy_bytes": redundancy_bytes,
             "total_overhead_vs_entropy_bytes": header_bytes + padding_bytes + redundancy_bytes,
         }
 
-    # Comparação BMP vs PNG (Parte III.2.6)
     bmp_entry = next(item for item in all_entries if item[0] == "imagem_bmp")
     bmp_path = bmp_entry[2]
     png_path = out_dir / "comparacao_bmp.png"
@@ -430,17 +490,21 @@ def run_pipeline(
         "bmp_vs_png": bmp_vs_png,
     }
 
-    Path("resultados.json").write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
-    generate_latex_results(results, Path("relatorio/resultados_auto.tex"))
+    (ROOT_DIR / "resultados.json").write_text(
+        json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    generate_latex_results(results, ROOT_DIR / "relatorio" / "resultados_auto.tex")
 
     if build_pdf:
-        rel_dir = Path("relatorio")
+        rel_dir = ROOT_DIR / "relatorio"
         for _ in range(2):
             proc = subprocess.run(
                 ["pdflatex", "-interaction=nonstopmode", "relatorio.tex"],
                 cwd=rel_dir,
                 capture_output=True,
                 text=True,
+                encoding="latin-1",
+                errors="replace",
             )
             if proc.returncode != 0:
                 print(proc.stdout[-1500:], file=sys.stderr)
@@ -453,8 +517,16 @@ def main() -> int:
     parser.add_argument("--m", type=int, default=None, help="Parâmetro m = (mat1 + mat2) mod 100.")
     parser.add_argument("--mat1", type=int, default=None, help="Matrícula 1.")
     parser.add_argument("--mat2", type=int, default=None, help="Matrícula 2.")
-    parser.add_argument("--corpus-dir", default="corpus/real", help="Pasta com os arquivos reais.")
-    parser.add_argument("--out-dir", default="corpus/gerados", help="Pasta para artefatos gerados.")
+    parser.add_argument(
+        "--corpus-dir",
+        default=str(ROOT_DIR / "corpus" / "real"),
+        help="Pasta com os arquivos reais.",
+    )
+    parser.add_argument(
+        "--out-dir",
+        default=str(ROOT_DIR / "corpus" / "gerados"),
+        help="Pasta para artefatos gerados.",
+    )
     parser.add_argument(
         "--allow-fixtures",
         action="store_true",
@@ -479,4 +551,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

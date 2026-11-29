@@ -27,6 +27,7 @@ import math
 import os
 import struct
 import sys
+import tempfile
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -37,6 +38,7 @@ MODE_HUFFMAN = 2
 LUT_BITS = 10
 LUT_SIZE = 1 << LUT_BITS
 LUT_MASK = LUT_SIZE - 1
+MAX_DECOMPRESS_BYTES = 1 << 30  # Limite de segurança em memória (1 GiB)
 
 
 class HuffmanError(Exception):
@@ -126,7 +128,7 @@ def compress_bytes(data: bytes) -> Tuple[bytes, dict]:
             "h_hat": 0.0,
             "L": 0.0,
             "ratio": 0.0,
-            "l_over_h": 1.0,
+            "l_over_h": None,
             "num_unique_symbols": 0,
             "mode": MODE_EMPTY,
         }
@@ -146,7 +148,7 @@ def compress_bytes(data: bytes) -> Tuple[bytes, dict]:
             "h_hat": 0.0,
             "L": 0.0,
             "ratio": orig_size / comp_size,
-            "l_over_h": 1.0,
+            "l_over_h": None,
             "num_unique_symbols": 1,
             "mode": MODE_SINGLE,
         }
@@ -156,7 +158,6 @@ def compress_bytes(data: bytes) -> Tuple[bytes, dict]:
     codes = build_canonical_codes(lengths)
     avg_len = sum(counts[sym] * length for sym, length in lengths.items()) / orig_size
 
-    # Tabela direta de 256 posições para acelerar o loop de codificação
     code_table = [0] * 256
     len_table = [0] * 256
     for sym, (c_val, c_len) in codes.items():
@@ -206,7 +207,7 @@ def compress_bytes(data: bytes) -> Tuple[bytes, dict]:
         "h_hat": h_hat,
         "L": avg_len,
         "ratio": orig_size / comp_size,
-        "l_over_h": (avg_len / h_hat) if h_hat > 0 else 1.0,
+        "l_over_h": (avg_len / h_hat) if h_hat > 0 else None,
         "num_unique_symbols": len(ordered_syms),
         "mode": MODE_HUFFMAN,
     }
@@ -220,7 +221,6 @@ def _build_canonical_decoder(
     ordered = sorted(lengths.items(), key=lambda kv: (kv[1], kv[0]))
     max_len = ordered[-1][1]
 
-    # Estruturas canônicas por comprimento
     count_by_len = [0] * (max_len + 1)
     for _, length in ordered:
         count_by_len[length] += 1
@@ -238,7 +238,6 @@ def _build_canonical_decoder(
         code = (code + cnt) << 1
         idx += cnt
 
-    # Tabela de busca direta (LUT) para códigos com comprimento <= LUT_BITS
     lut: List[Optional[Tuple[int, int]]] = [None] * LUT_SIZE
     canon_codes = build_canonical_codes(lengths)
     for sym, (c_val, c_len) in canon_codes.items():
@@ -262,6 +261,11 @@ def decompress_bytes(blob: bytes) -> bytes:
     if magic != MAGIC:
         raise HuffmanError("Assinatura mágica inválida (esperado HUF1).")
 
+    if orig_size > MAX_DECOMPRESS_BYTES:
+        raise HuffmanError(
+            f"Tamanho original declarado ({orig_size} bytes) excede o limite de segurança."
+        )
+
     if mode == MODE_EMPTY:
         if orig_size != 0 or len(blob) != 13:
             raise HuffmanError("Cabeçalho inconsistente para arquivo vazio.")
@@ -275,6 +279,9 @@ def decompress_bytes(blob: bytes) -> bytes:
 
     if mode != MODE_HUFFMAN:
         raise HuffmanError(f"Modo desconhecido no cabeçalho: {mode}.")
+
+    if orig_size == 0:
+        raise HuffmanError("Cabeçalho inconsistente: MODE_HUFFMAN com orig_size == 0.")
 
     if len(blob) < 15:
         raise HuffmanError("Cabeçalho Huffman truncado.")
@@ -298,15 +305,14 @@ def decompress_bytes(blob: bytes) -> bytes:
             raise HuffmanError(f"Símbolo duplicado no cabeçalho: {sym}.")
         lengths[sym] = length
 
-    # Validação da desigualdade de Kraft para árvore completa
     kraft_sum = sum(1 << (256 - length) for length in lengths.values())
     if kraft_sum != (1 << 256):
         raise HuffmanError("Tabela de comprimentos não forma uma árvore de prefixos válida.")
 
     payload = blob[table_end:]
     total_bits_available = len(payload) * 8 - padding_bits
-    if total_bits_available < 0:
-        raise HuffmanError("Padding excede o tamanho do payload.")
+    if total_bits_available <= 0:
+        raise HuffmanError("Padding excede ou anula o tamanho do payload.")
 
     lut, first_code, first_sym_idx, symbols_ordered, max_len = _build_canonical_decoder(lengths)
 
@@ -332,7 +338,6 @@ def decompress_bytes(blob: bytes) -> bytes:
                 bit_buf &= (1 << bit_count) - 1
                 continue
 
-        # Fallback bit-a-bit (códigos > LUT_BITS ou final do fluxo com < LUT_BITS)
         code = 0
         decoded = False
         for length in range(1, max_len + 1):
@@ -348,8 +353,6 @@ def decompress_bytes(blob: bytes) -> bytes:
             code = (code << 1) | bit
 
             if length < max_len:
-                # Verifica se code pertence ao intervalo deste comprimento
-                # usando o primeiro código do próximo comprimento deslocado
                 next_first = first_code[length + 1] >> 1
                 if code < next_first:
                     sym_idx = first_sym_idx[length] + (code - first_code[length])
@@ -366,13 +369,14 @@ def decompress_bytes(blob: bytes) -> bytes:
         if not decoded:
             raise HuffmanError("Sequência de bits inválida encontrada no payload.")
 
-    # Garante consumo completo do payload respeitando o zero-padding
     remaining_bits = bit_count + (payload_len - pos) * 8
     if remaining_bits != padding_bits:
         raise HuffmanError(
             f"Bits residuais incompatíveis com padding_bits "
             f"(esperado {padding_bits}, encontrado {remaining_bits})."
         )
+    if bit_buf != 0:
+        raise HuffmanError("Bits de zero-padding corrompidos (valores não nulos encontrados).")
 
     return bytes(out)
 
@@ -380,35 +384,47 @@ def decompress_bytes(blob: bytes) -> bytes:
 def default_output_path(input_path: Path, decompress: bool) -> Path:
     """Calcula caminho padrão de saída para os modos -c e -d."""
     if not decompress:
-        return Path(str(input_path) + ".huff")
-    name = str(input_path)
-    if name.endswith(".huff"):
-        return Path(name[:-5])
-    return Path(name + ".decoded")
+        return input_path.with_name(input_path.name + ".huff")
+    if input_path.name.endswith(".huff") and len(input_path.name) > 5:
+        return input_path.with_name(input_path.name[:-5])
+    return input_path.with_name(input_path.name + ".decoded")
+
+
+def _atomic_write_bytes(output_path: Path, data: bytes) -> None:
+    """Grava bytes em output_path de forma atômica via arquivo temporário seguro."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(
+        dir=str(output_path.parent),
+        prefix=f".{output_path.name}.",
+        suffix=".tmp",
+    )
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp_path, output_path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def compress_file(input_path: Path, output_path: Path) -> dict:
-    """Lê input_path, comprime e grava em output_path."""
+    """Lê input_path, comprime e grava em output_path de forma atômica."""
+    if input_path.resolve() == output_path.resolve():
+        raise HuffmanError("O caminho de saída não pode ser igual ao arquivo de entrada.")
     data = input_path.read_bytes()
     compressed, metrics = compress_bytes(data)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_bytes(compressed)
+    _atomic_write_bytes(output_path, compressed)
     return metrics
 
 
 def decompress_file(input_path: Path, output_path: Path) -> int:
-    """Lê input_path, descompacta e grava em output_path de forma segura."""
+    """Lê input_path, descompacta e grava em output_path de forma atômica."""
+    if input_path.resolve() == output_path.resolve():
+        raise HuffmanError("O caminho de saída não pode ser igual ao arquivo de entrada.")
     blob = input_path.read_bytes()
     decoded = decompress_bytes(blob)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = output_path.with_suffix(output_path.suffix + ".tmp")
-    try:
-        tmp_path.write_bytes(decoded)
-        os.replace(tmp_path, output_path)
-    except Exception:
-        if tmp_path.exists():
-            tmp_path.unlink(missing_ok=True)
-        raise
+    _atomic_write_bytes(output_path, decoded)
     return len(decoded)
 
 
@@ -454,11 +470,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             else:
                 print(f"Arquivo descompactado com sucesso ({n_bytes} bytes): {out_path}")
         return 0
-    except (HuffmanError, OSError) as exc:
+    except (HuffmanError, OSError, MemoryError, OverflowError) as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 1
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

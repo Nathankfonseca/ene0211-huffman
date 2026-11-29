@@ -2,51 +2,74 @@
 \newcommand{\BannerFixture}{}
 \newcommand{\SynM}{4}
 \newcommand{\SynK}{8}
-\newcommand{\SynR}{0.55}
-\newcommand{\SynHTheor}{2.135770}
-\newcommand{\SynHEmp}{2.135620}
-\newcommand{\SynDiffFiveM}{0.000150}
-\newcommand{\SynHEmpOneK}{2.215588}
-\newcommand{\SynMeanDiffOneK}{0.034819}
-\newcommand{\SynMaxDiffOneK}{0.092043}
-\newcommand{\SynL}{2.147555}
-\newcommand{\SynRatio}{3.7251}
+\newcommand{\SynR}{0,55}
+\newcommand{\SynHTheor}{2,135770}
+\newcommand{\SynHEmp}{2,135620}
+\newcommand{\SynHEmpFour}{2,1356}
+\newcommand{\SynDiffFiveM}{0,000150}
+\newcommand{\SynZFiveM}{0,26}
+\newcommand{\SynSigmaI}{1,270848}
+\newcommand{\SynStdFiveM}{0,000568}
+\newcommand{\SynStdOneK}{0,040188}
+\newcommand{\SynMMBiasOneK}{0,00505}
+\newcommand{\SynHEmpOneK}{2,215588}
+\newcommand{\SynMeanDiffOneK}{0,034819}
+\newcommand{\SynMaxDiffOneK}{0,092043}
+\newcommand{\SynL}{2,147555}
+\newcommand{\SynRatio}{3,7251}
 \newcommand{\TxtOrig}{4.055.830}
-\newcommand{\TxtH}{4.558361}
-\newcommand{\TxtL}{4.600242}
-\newcommand{\TxtRatio}{1.7389}
+\newcommand{\TxtH}{4,558361}
+\newcommand{\TxtHFour}{4,5584}
+\newcommand{\TxtL}{4,600242}
+\newcommand{\TxtRatio}{1,7389}
+\newcommand{\TxtShaShort}{53dcc82f0ffe1c6f}
+\newcommand{\WavOrig}{846.380}
+\newcommand{\WavH}{6,9181}
+\newcommand{\WavL}{6,9470}
+\newcommand{\WavRatio}{1,1508}
+\newcommand{\WavShaShort}{83065db1d3ac68af}
 \newcommand{\CompOrig}{18.668.276}
 \newcommand{\CompFinal}{18.668.803}
-\newcommand{\CompH}{7.998293}
-\newcommand{\CompL}{8.000000}
-\newcommand{\CompRatio}{1.0000}
+\newcommand{\CompH}{7,998293}
+\newcommand{\CompHFour}{7,9983}
+\newcommand{\CompL}{8,000000}
+\newcommand{\CompRatio}{0,999972}
 \newcommand{\CompOverhead}{527}
+\newcommand{\CompShaShort}{fbbd749043027aba}
 \newcommand{\RepOrig}{1.000.000}
 \newcommand{\RepComp}{14}
-\newcommand{\RepRatio}{71.429}
+\newcommand{\RepRatio}{71428,5714}
 \newcommand{\BmpOrig}{3.779.190}
 \newcommand{\BmpHuffBytes}{3.475.713}
-\newcommand{\BmpHuffRatio}{1.0873}
+\newcommand{\BmpHuffRatio}{1,0873}
 \newcommand{\BmpPngBytes}{1.496.496}
-\newcommand{\BmpPngRatio}{2.5254}
-\newcommand{\BmpH}{7.334503}
-\newcommand{\BmpL}{7.356467}
-\newcommand{\DecSynMaxRatio}{3.7252}
-\newcommand{\DecSynObsRatio}{3.7251}
+\newcommand{\BmpPngRatio}{2,5254}
+\newcommand{\BmpH}{7,334503}
+\newcommand{\BmpHFour}{7,3345}
+\newcommand{\BmpL}{7,356467}
+\newcommand{\BmpShaShort}{e514639172e44595}
+\newcommand{\UniOrig}{1.023.977}
+\newcommand{\UniRatio}{0,999486}
+\newcommand{\DecSynShannonRatio}{3,7460}
+\newcommand{\DecSynMaxRatio}{3,7252}
+\newcommand{\DecSynObsRatio}{3,7251}
 \newcommand{\DecSynHeaderB}{31}
 \newcommand{\DecSynPadBits}{2}
-\newcommand{\DecSynPadB}{0.250}
-\newcommand{\DecSynRedundB}{7459.2}
-\newcommand{\DecSynTotalLossB}{7490.4}
-\newcommand{\DecTxtMaxRatio}{1.7390}
-\newcommand{\DecTxtObsRatio}{1.7389}
+\newcommand{\DecSynPadB}{0,250}
+\newcommand{\DecSynHeaderPadB}{31,25}
+\newcommand{\DecSynRedundB}{7459,2}
+\newcommand{\DecSynTotalLossB}{7490,4}
+\newcommand{\DecTxtShannonRatio}{1,7550}
+\newcommand{\DecTxtMaxRatio}{1,7390}
+\newcommand{\DecTxtObsRatio}{1,7389}
 \newcommand{\DecTxtHeaderB}{221}
 \newcommand{\DecTxtPadBits}{2}
-\newcommand{\DecTxtPadB}{0.250}
-\newcommand{\DecTxtRedundB}{21232.8}
-\newcommand{\DecTxtTotalLossB}{21454.1}
+\newcommand{\DecTxtPadB}{0,250}
+\newcommand{\DecTxtHeaderPadB}{221,25}
+\newcommand{\DecTxtRedundB}{21232,8}
+\newcommand{\DecTxtTotalLossB}{21454,1}
 \newcommand{\TabelaResultados}{%
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering
 \caption{Resultados experimentais obtidos sobre o corpus completo.}
 \label{tab:resultados}
@@ -56,34 +79,34 @@
 \toprule
 Arquivo & Orig. (B) & \begin{tabular}{@{}c@{}}$\hat{H}$\\(bits/símbolo)\end{tabular} & \begin{tabular}{@{}c@{}}$L$\\(bits/símbolo)\end{tabular} & Cab. (B) & Comp. (B) & Taxa & $L/\hat{H}$ \\
 \midrule
-Fonte sintética ($m=4$) & 5.000.000 & 2.1356 & 2.1476 & 31 & 1.342.253 & 3.7251 & 1.0056 \\
-Texto em português & 4.055.830 & 4.5584 & 4.6002 & 221 & 2.332.446 & 1.7389 & 1.0092 \\
-Imagem BMP 24 bits & 3.779.190 & 7.3345 & 7.3565 & 527 & 3.475.713 & 1.0873 & 1.0030 \\
-Áudio WAV PCM & 846.380 & 6.9181 & 6.9470 & 527 & 735.500 & 1.1508 & 1.0042 \\
-Arquivo já comprimido (ZIP) & 18.668.276 & 7.9983 & 8.0000 & 527 & 18.668.803 & 1.0000 & 1.0002 \\
-Borda (a): arquivo vazio (0 B) & 0 & 0.0000 & 0.0000 & 13 & 13 & 0.0000 & -- \\
-Borda (b): único byte (1 B) & 1 & 0.0000 & 0.0000 & 14 & 14 & 0.0714 & -- \\
-Borda (c): símbolo único $10^6\times$ & 1.000.000 & 0.0000 & 0.0000 & 14 & 14 & 71428.5714 & -- \\
-Borda (d): 256 bytes quase uniformes & 1.023.977 & 8.0000 & 8.0000 & 527 & 1.024.504 & 0.9995 & 1.0000 \\
+Fonte sintética ($m=4$) & 5.000.000 & 2,1356 & 2,1476 & 31 & 1.342.253 & 3,7251 & 1,0056 \\
+Texto em português & 4.055.830 & 4,5584 & 4,6002 & 221 & 2.332.446 & 1,7389 & 1,0092 \\
+Imagem BMP 24 bits & 3.779.190 & 7,3345 & 7,3565 & 527 & 3.475.713 & 1,0873 & 1,0030 \\
+Áudio WAV PCM & 846.380 & 6,9181 & 6,9470 & 527 & 735.500 & 1,1508 & 1,0042 \\
+Arquivo já comprimido (ZIP) & 18.668.276 & 7,9983 & 8,0000 & 527 & 18.668.803 & 0,999972 & 1,0002 \\
+Borda (a): arquivo vazio (0 B) & 0 & 0,0000 & 0,0000 & 13 & 13 & 0,0000 & -- \\
+Borda (b): único byte (1 B) & 1 & 0,0000 & 0,0000 & 14 & 14 & 0,0714 & -- \\
+Borda (c): símbolo único $10^6\times$ & 1.000.000 & 0,0000 & 0,0000 & 14 & 14 & 71428,5714 & -- \\
+Borda (d): 256 bytes quase uniformes & 1.023.977 & 8,0000 & 8,0000 & 527 & 1.024.504 & 0,9995 & 1,0000 \\
 \bottomrule
 \end{tabular}
 \end{table}%
 }
 \newcommand{\ListaOrdenada}{%
 \begin{enumerate}
-\item \textbf{Borda (c): símbolo único $10^6\times$}: taxa $= 71428.5714$ ($\hat{H} = 0.0000$, $L = 0.0000$).
-\item \textbf{Fonte sintética ($m=4$)}: taxa $= 3.7251$ ($\hat{H} = 2.1356$, $L = 2.1476$).
-\item \textbf{Texto em português}: taxa $= 1.7389$ ($\hat{H} = 4.5584$, $L = 4.6002$).
-\item \textbf{Áudio WAV PCM}: taxa $= 1.1508$ ($\hat{H} = 6.9181$, $L = 6.9470$).
-\item \textbf{Imagem BMP 24 bits}: taxa $= 1.0873$ ($\hat{H} = 7.3345$, $L = 7.3565$).
-\item \textbf{Arquivo já comprimido (ZIP)}: taxa $= 1.0000$ ($\hat{H} = 7.9983$, $L = 8.0000$).
-\item \textbf{Borda (d): 256 bytes quase uniformes}: taxa $= 0.9995$ ($\hat{H} = 8.0000$, $L = 8.0000$).
-\item \textbf{Borda (b): único byte (1 B)}: taxa $= 0.0714$ ($\hat{H} = 0.0000$, $L = 0.0000$).
-\item \textbf{Borda (a): arquivo vazio (0 B)}: taxa $= 0.0000$ ($\hat{H} = 0.0000$, $L = 0.0000$).
+\item \textbf{Borda (c): símbolo único $10^6\times$}: taxa $= 71428,5714$ ($\hat{H} = 0,0000$~bits/símbolo, $L = 0,0000$~bits/símbolo).
+\item \textbf{Fonte sintética ($m=4$)}: taxa $= 3,7251$ ($\hat{H} = 2,1356$~bits/símbolo, $L = 2,1476$~bits/símbolo).
+\item \textbf{Texto em português}: taxa $= 1,7389$ ($\hat{H} = 4,5584$~bits/símbolo, $L = 4,6002$~bits/símbolo).
+\item \textbf{Áudio WAV PCM}: taxa $= 1,1508$ ($\hat{H} = 6,9181$~bits/símbolo, $L = 6,9470$~bits/símbolo).
+\item \textbf{Imagem BMP 24 bits}: taxa $= 1,0873$ ($\hat{H} = 7,3345$~bits/símbolo, $L = 7,3565$~bits/símbolo).
+\item \textbf{Arquivo já comprimido (ZIP)}: taxa $= 0,999972$ ($\hat{H} = 7,9983$~bits/símbolo, $L = 8,0000$~bits/símbolo).
+\item \textbf{Borda (d): 256 bytes quase uniformes}: taxa $= 0,9995$ ($\hat{H} = 8,0000$~bits/símbolo, $L = 8,0000$~bits/símbolo).
+\item \textbf{Borda (b): único byte (1 B)}: taxa $= 0,0714$ ($\hat{H} = 0,0000$~bits/símbolo, $L = 0,0000$~bits/símbolo).
+\item \textbf{Borda (a): arquivo vazio (0 B)}: taxa $= 0,0000$ ($\hat{H} = 0,0000$~bits/símbolo, $L = 0,0000$~bits/símbolo).
 \end{enumerate}%
 }
 \newcommand{\TabelaSha}{%
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering
 \caption{Verificação de integridade byte a byte (SHA-256) para todos os arquivos.}
 \label{tab:sha256}
