@@ -271,10 +271,11 @@ def generate_latex_results(results: dict, tex_path: Path) -> None:
     lines.append("\\centering")
     lines.append("\\caption{Resultados experimentais obtidos sobre o corpus completo.}")
     lines.append("\\label{tab:resultados}")
-    lines.append("\\small")
+    lines.append("\\footnotesize")
+    lines.append("\\setlength{\\tabcolsep}{4pt}")
     lines.append("\\begin{tabular}{lrrrrrrr}")
     lines.append("\\toprule")
-    lines.append("Arquivo & Orig. (B) & $\\hat{H}$ (bits/símb.) & $L$ (bits/símb.) & Cab. (B) & Comp. (B) & Taxa & $L/\\hat{H}$ \\\\")
+    lines.append("Arquivo & Orig. (B) & \\begin{tabular}{@{}c@{}}$\\hat{H}$\\\\(bits/símbolo)\\end{tabular} & \\begin{tabular}{@{}c@{}}$L$\\\\(bits/símbolo)\\end{tabular} & Cab. (B) & Comp. (B) & Taxa & $L/\\hat{H}$ \\\\")
     lines.append("\\midrule")
     for r in rows:
         ratio_str = f"{r['ratio']:.4f}" if r["orig_bytes"] > 0 else "0.0000"
