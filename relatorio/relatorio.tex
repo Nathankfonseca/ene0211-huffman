@@ -8,8 +8,11 @@
 \usepackage[table]{xcolor}
 \usepackage[margin=1.4cm]{geometry}
 \usepackage[hidelinks]{hyperref}
-\linespread{0.93}
-\AtBeginDocument{\setlength{\leftmargini}{1.6em}}
+\linespread{0.92}
+\makeatletter
+\g@addto@macro\@listi{\setlength{\itemsep}{0.5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}}
+\g@addto@macro\@listii{\setlength{\itemsep}{0.5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{1pt}}
+\makeatother
 
 \input{resultados_auto}
 
