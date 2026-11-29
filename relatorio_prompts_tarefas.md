@@ -66,6 +66,10 @@ Este documento registra todos os prompts enviados pelo usuário e as respectivas
     Separação da documentação de uso de IA (Parte IV) em um documento PDF próprio (`relatorio/anexo_ia.tex` $\to$ `relatorio/anexo_ia.pdf`, além de `anexo_ia.md`), dedicando 100% do limite de páginas de `relatorio/relatorio.pdf` ao relatório analítico com explicações teóricas detalhadas.
 30. **`Pode retirar o sumário tbm, pra ganhar mais uma página de explicação.`**  
     Remoção da página dedicada de sumário em `relatorio/relatorio.tex`, liberando espaço para incluir exemplo numérico passo a passo da geração de códigos de Huffman canônicos e espaçamento tipográfico mais amplo em 8 páginas totais.
+29. **`Deixe o atual apêndico sobre o uso de IA em um documento separado, a fim de que o relatório analítico possa ser mais detalhista em suas explicações`**  
+    Separação da documentação de uso de IA (Parte IV) em um documento PDF próprio (`relatorio/anexo_ia.tex` $\to$ `relatorio/anexo_ia.pdf`, além de `anexo_ia.md`), dedicando 100% do limite de páginas de `relatorio/relatorio.pdf` ao relatório analítico com explicações teóricas detalhadas.
+30. **`Pode retirar o sumário tbm, pra ganhar mais uma página de explicação.`**  
+    Remoção da página dedicada de sumário em `relatorio/relatorio.tex`, liberando espaço para incluir exemplo numérico passo a passo da geração de códigos de Huffman canônicos e espaçamento tipográfico mais amplo em 8 páginas totais.
 
 ---
 
