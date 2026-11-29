@@ -60,6 +60,8 @@ Este documento registra todos os prompts enviados pelo usuário e as respectivas
     Revisão multiagente (*Professor Avaliador* vs. *Aluno Defensor*) coordenada pelo orquestrador em 3 turnos, levantamento de 13 apontamentos (`P1`–`P13`), adição da subseção `A.6` e sincronização do GitHub.
 27. **`Aplique todas as correções, inclua todos os novos prompts no relatorio_prompts_tarefas e no apêndice do relatório.`**  
     Aplicação integral das correções `P1`–`P13` no código, testes, pipeline, relatório LaTeX/PDF, documentação e pacote `.zip`.
+28. **`Gostaria que a teoria por trás do que foi feito em cada etapa da implementação e resultados fosse explicada de forma mais detalhada. Da forma atual está um pouco dificil de entender.`**  
+    Expansão didática passo a passo da fundamentação teórica na Seção 1 (modelo de fonte sem memória de 8 bits, autoinformação, construção da árvore, códigos canônicos, igualdade de Kraft e LUT de 10 bits) e na Seção 4 (teorema de Shannon, origem do $+1$, variância amostral $1/\sqrt{N}$, decomposição em dois níveis $8/\hat{H} \to 8/L \to \text{taxa observada}$, máxima entropia em arquivos já comprimidos, memória espacial 2D no PNG vs. ordem 0 no Huffman e análise do ranking).
 
 ---
 
