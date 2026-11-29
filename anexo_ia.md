@@ -1,43 +1,63 @@
 # Anexo — Documentação do Uso de Ferramentas de IA (Parte IV)
 
-> **Nota de preenchimento obrigatório pela dupla:** este arquivo traz a estrutura exigida pela Parte IV de `projeto final.pdf`. Antes da entrega final, a dupla deve revisar os itens abaixo e preencher especialmente o **Item 3** (erros, imprecisões ou limitações técnicas reais observadas durante a revisão) e o **Item 4** (trechos escritos integralmente pela dupla).
+Este documento cumpre a exigência da Parte IV de `projeto final.pdf` e também consta como Apêndice A em `relatorio/relatorio.pdf`.
 
-## 1. Ferramentas Utilizadas e Onde Foram Empregadas
+---
+
+## 1. Ferramentas Utilizadas e Divisão Real do Trabalho
 - **Assistente de IA utilizado**: Antigravity (Gemini 4).
-- **Partes do projeto em que foi utilizado**:
-  - Estruturação inicial do código Python (`huffman.py`, `gerador_sintetico.py`, `rodar_experimentos.py`, `empacotar_entrega.py`) e suíte de testes (`tests/test_huffman.py`).
-  - Montagem do esqueleto em LaTeX (`relatorio/relatorio.tex`) integrado às métricas geradas automaticamente (`relatorio/resultados_auto.tex`).
-  - Redação inicial do `README.md`.
+- **O que foi produzido pelo agente de IA (sob direção da dupla)**:
+  - Implementação completa do código-fonte: `huffman.py`, `gerador_sintetico.py`, `rodar_experimentos.py`, `empacotar_entrega.py` e suíte de testes `tests/test_huffman.py`.
+  - Redação e estruturação do relatório em LaTeX (`relatorio/relatorio.tex`) integrado às métricas geradas automaticamente (`relatorio/resultados_auto.tex`), bem como do `README.md`.
+  - Conversão da fotografia original de JPEG para BMP 24 bits (`corpus/real/foto.bmp`), inspeção do cabeçalho RIFF/WAVE de `corpus/real/My recording 1.wav`, criação do repositório GitHub (`https://github.com/Nathankfonseca/ene0211-huffman`) e empacotamento do `.zip` final.
+- **O que foi realizado integralmente pela dupla (alunos)**:
+  - Direcionamento das decisões de projeto na etapa de planejamento (escolha da linguagem Python 3.11, opção pela entrega completa com pipeline parametrizada e decisão de codificar o caso degenerado de símbolo único com 0 bits de payload e $L = 0$).
+  - Coleta e produção de todo o corpus real exclusivo da dupla: captura da fotografia original, gravação do áudio de voz em WAV PCM (`My recording 1.wav`), obtenção do texto público em português $\ge 1$ MB (`biblia-em-txt.txt`) e seleção do arquivo já comprimido (`Rationality - From AI to Zombies.zip`).
+  - Fornecimento das matrículas (`211027302` e `211038502`, definindo $m = 4$) e identificação dos integrantes.
+  - Revisão crítica dos entregáveis (incluindo identificação de que o texto inicial do relatório estava artificial/genérico e sem a declaração transparente de uso de IA) e estudo do código/resultados para a arguição oral individual.
+
+---
 
 ## 2. Prompts Efetivamente Utilizados (Apanhado Representativo)
-1. *"Faça o trabalho especificado no arquivo .pdf"* (após leitura de `projeto final.pdf`).
-2. Definições de projeto em resposta às perguntas de planejamento:
-   - Linguagem escolhida: Python 3.11.
-   - Escopo: entrega completa com pipeline parametrizada para regeneração em um comando.
-   - Tratamento do caso degenerado de símbolo único repetido $10^6$ vezes: 0 bits de payload com reconstrução pelo cabeçalho ($L = 0$).
-3. *"Salve o plano"* e *"Execute o plano em PLAN.md"*.
+O histórico integral de todos os 20 prompts está registrado em `relatorio_prompts_tarefas.md`. Os principais comandos utilizados foram:
+1. *"Faça o trabalho especificado no arquivo .pdf"* — seguido das respostas às perguntas de planejamento (*"Pode ser em python mesmo"*, *"Pode fazer a entrega completa"*, *"Pode gerar a pipeline parametrizada"*, *"Siga o recomendado"*, *"Salve o plano"*, *"Execute o plano em PLAN.md"*).
+2. *"É possível gerar um arquivo .bmp a partir de um jpeg, mesmo perdendo qualidade com interpolação ou algo do tipo?"* e *"Adicionei ao corpus real uma foto em jpeg, transforme-a em .bmp"*.
+3. *"Tem um arquivo .wav na pasta tbm, modifique-o para ficar no padrão que o algoritmo reconhece. Uma pergunta, O trabalho especifica o que deve estar contido no arquivo .zip/;jpg/.mp3?"*
+4. *"Já estão aí todos os arquivos necessários?"*, *"O valores da matrícula são 211027302 e 211038502"*, *"O arquivo .txt agora se adequa?"* e *"Faça isto"*.
+5. *"O nome dos integrantes é Nathan Kaufmann Fonseca e Taariq De Jesus Padilha"* e *"Agora, crie um repositório no github para que eu possa compartilhar tudo o que está feito com meu colega."*
+6. *"Ainda sinto que o relatório principal para o trabalho está um pouco mal escrito. Está um tanto na cara que foi escrito por IA, e está faltando a parte solicitada no trabalho sobre quanto do projeto foi realizado por agentes de IA e quanto foi realizado por alunos (pode ser sincero nesta parte)."*
 
-## 3. Erros, Imprecisões ou Limitações Técnicas Identificados (ITEM DE MAIOR PESO)
-> **Preencher pela dupla após revisar o código, os experimentos e o relatório:** documente **pelo menos três** erros, imprecisões ou limitações técnicas encontrados nas saídas da ferramenta, explicando por que estavam errados/limitados e como foram corrigidos.
+---
 
-1. **[Erro / Limitação 1 — A preencher pela dupla]**
-   - *O que a IA gerou:* (descrever o trecho ou comportamento)
-   - *Por que estava errado/limitado:* (explicar o problema técnico)
-   - *Como foi corrigido:* (descrever a correção aplicada)
+## 3. Erros, Imprecisões ou Limitações Técnicas Identificados (Item de Maior Peso)
 
-2. **[Erro / Limitação 2 — A preencher pela dupla]**
-   - *O que a IA gerou:*
-   - *Por que estava errado/limitado:*
-   - *Como foi corrigido:*
+1. **Inconsistência numérica por arredondamento na análise do arquivo comprimido (`relatorio.tex`)**
+   - *O que a IA gerou:* na primeira versão do relatório, o texto escrevia `(taxa \CompRatio < 1)` com 4 casas decimais, o que compilava no PDF como `(taxa 1.0000 < 1)` para o arquivo `Rationality - From AI to Zombies.zip` (18.668.276 B → 18.668.803 B).
+   - *Por que estava errado/impreciso:* afirmar matematicamente `1.0000 < 1` é inconsistente; a taxa real é $18.668.276 / 18.668.803 \approx 0{,}999972 < 1$, que só arredondou para `1,0000` por causa da precisão de 4 casas.
+   - *Como foi corrigido:* a Seção 4.4 de `relatorio.tex` foi reescrita explicitando o valor exato ($0{,}999972 < 1$), o acréscimo real de 527 bytes e o motivo do arredondamento na tabela.
 
-3. **[Erro / Limitação 3 — A preencher pela dupla]**
-   - *O que a IA gerou:*
-   - *Por que estava errado/limitado:*
-   - *Como foi corrigido:*
+2. **Precedência ambígua na seleção do arquivo já comprimido (`rodar_experimentos.py`)**
+   - *O que a IA gerou:* o script procurava arquivos em `corpus/real/` na ordem `*.jpg`, `*.jpeg`, `*.mp3`, `*.zip`.
+   - *Por que estava limitado:* após a conversão da foto original em `.jpeg` para `foto.bmp`, o `.jpeg` permaneceu na pasta; com essa precedência, o script teria usado a própria foto `.jpeg` como arquivo já comprimido em vez do `.zip` escolhido pela dupla (`Rationality - From AI to Zombies.zip`).
+   - *Como foi corrigido:* detectou-se a ambiguidade na auditoria de `corpus/real/` e removeu-se o `.jpeg` original da pasta antes da execução definitiva.
 
-## 4. Trechos Escritos Integralmente pela Dupla
-> **Preencher pela dupla:** listar explicitamente as partes do código, da coleta de dados (gravação/fotografia do corpus real) e das análises do relatório que foram produzidas ou reescritas integralmente pelos integrantes.
+3. **Comandos incompatíveis com PowerShell 5.1 (`&&`)**
+   - *O que a IA gerou:* ao automatizar compilação do PDF, empacotamento e testes em uma linha, o agente usou `&&` como separador de comandos (sintaxe de Bash / PowerShell 7+).
+   - *Por que estava errado:* no PowerShell 5.1 do Windows, `&&` gera erro de parser (`The token '&&' is not a valid statement separator in this version`), abortando o fluxo.
+   - *Como foi corrigido:* reescreveu-se o comando usando `;` combinado com `$ErrorActionPreference = 'Stop'` e verificação explícita de `$LASTEXITCODE`.
 
-- Coleta e produção do corpus real exclusivo da dupla (`foto.bmp`, `audio.wav`, seleção de `texto_pt.txt` e do arquivo já comprimido).
-- *(Listar funções, seções do relatório ou ajustes manuais feitos pela dupla.)*
+4. **Falha na obtenção automática de texto público $\ge 1$ MB e estilo genérico da primeira versão do relatório**
+   - *O que a IA gerou:* tentativas automáticas de download no Project Gutenberg (HTTP 503) e no GitHub (HTTP 404 em 2 de 3 arquivos, totalizando apenas 392 KB) não atingiram 1 MB, deixando o primeiro relatório em modo *fixture* e com descrições genéricas do corpus (sem citar obra, resolução do BMP, parâmetros do WAV nem o nome do ZIP).
+   - *Por que estava limitado:* o enunciado exige texto real $\ge 1$ MB com obra e procedência indicadas, além de análise específica dos dados da dupla.
+   - *Como foi corrigido:* a dupla forneceu manualmente `biblia-em-txt.txt` (4.055.830 bytes), reexecutou a pipeline sem fixtures e solicitou a reescrita completa do relatório com prosa técnica mais natural, dados concretos do corpus e transparência integral sobre o uso de IA.
 
+---
+
+## 4. Trechos do Código e do Relatório Escritos Integralmente pela Dupla
+Sendo integralmente sinceros: **nenhum módulo de código Python nem seção do arquivo LaTeX foi digitado manualmente linha a linha pelos alunos** — o código e o texto em LaTeX foram produzidos pelo agente de IA a partir dos requisitos de `projeto final.pdf` e das decisões de projeto definidas pela dupla.
+
+A produção integralmente humana da dupla correspondeu a:
+- Decisões de arquitetura e especificação tomadas no planejamento (linguagem, formato/pipeline parametrizada, tratamento do caso degenerado com $L = 0$);
+- Captura da fotografia original (`foto.bmp`), gravação do áudio de voz (`My recording 1.wav`), seleção de `biblia-em-txt.txt` e de `Rationality - From AI to Zombies.zip`;
+- Fornecimento das matrículas e revisão crítica do relatório e da aderência ao enunciado;
+- Compreensão do código e dos resultados para a arguição oral individual.
