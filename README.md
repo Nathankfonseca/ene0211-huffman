@@ -1,8 +1,8 @@
 # Projeto ENE0211 — Compactador de Arquivos por Codificação de Huffman
 
 ## Integrantes da Dupla
-- **Integrante 1**: `PREENCHER NOME` — Matrícula: `211027302`
-- **Integrante 2**: `PREENCHER NOME` — Matrícula: `211038502`
+- **Integrante 1**: Nathan Kaufmann Fonseca — Matrícula: `211027302`
+- **Integrante 2**: Taariq De Jesus Padilha — Matrícula: `211038502`
 - **Repositório Git**: `PREENCHER URL (GitHub/GitLab)`
 
 ## Requisitos e Configuração
