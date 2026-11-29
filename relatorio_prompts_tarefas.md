@@ -62,6 +62,8 @@ Este documento registra todos os prompts enviados pelo usuário e as respectivas
     Aplicação integral das correções `P1`–`P13` no código, testes, pipeline, relatório LaTeX/PDF, documentação e pacote `.zip`.
 28. **`Gostaria que a teoria por trás do que foi feito em cada etapa da implementação e resultados fosse explicada de forma mais detalhada. Da forma atual está um pouco dificil de entender.`**  
     Expansão didática passo a passo da fundamentação teórica na Seção 1 (modelo de fonte sem memória de 8 bits, autoinformação, construção da árvore, códigos canônicos, igualdade de Kraft e LUT de 10 bits) e na Seção 4 (teorema de Shannon, origem do $+1$, variância amostral $1/\sqrt{N}$, decomposição em dois níveis $8/\hat{H} \to 8/L \to \text{taxa observada}$, máxima entropia em arquivos já comprimidos, memória espacial 2D no PNG vs. ordem 0 no Huffman e análise do ranking).
+29. **`Deixe o atual apêndico sobre o uso de IA em um documento separado, a fim de que o relatório analítico possa ser mais detalhista em suas explicações`**  
+    Separação da documentação de uso de IA (Parte IV) em um documento PDF próprio (`relatorio/anexo_ia.tex` $\to$ `relatorio/anexo_ia.pdf`, além de `anexo_ia.md`), dedicando 100% do limite de páginas de `relatorio/relatorio.pdf` ao relatório analítico com explicações teóricas detalhadas.
 
 ---
 

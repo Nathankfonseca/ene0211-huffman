@@ -497,18 +497,21 @@ def run_pipeline(
 
     if build_pdf:
         rel_dir = ROOT_DIR / "relatorio"
-        for _ in range(2):
-            proc = subprocess.run(
-                ["pdflatex", "-interaction=nonstopmode", "relatorio.tex"],
-                cwd=rel_dir,
-                capture_output=True,
-                text=True,
-                encoding="latin-1",
-                errors="replace",
-            )
-            if proc.returncode != 0:
-                print(proc.stdout[-1500:], file=sys.stderr)
-                raise RuntimeError("Falha ao compilar relatorio/relatorio.tex com pdflatex.")
+        for tex_name in ("relatorio.tex", "anexo_ia.tex"):
+            if not (rel_dir / tex_name).is_file():
+                continue
+            for _ in range(2):
+                proc = subprocess.run(
+                    ["pdflatex", "-interaction=nonstopmode", tex_name],
+                    cwd=rel_dir,
+                    capture_output=True,
+                    text=True,
+                    encoding="latin-1",
+                    errors="replace",
+                )
+                if proc.returncode != 0:
+                    print(proc.stdout[-1500:], file=sys.stderr)
+                    raise RuntimeError(f"Falha ao compilar relatorio/{tex_name} com pdflatex.")
     return results
 
 

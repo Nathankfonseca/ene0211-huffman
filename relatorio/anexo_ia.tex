@@ -1,0 +1,161 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage[margin=2cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+% ==============================================================================
+% CAPA / CABEÇALHO DO ANEXO DE IA
+% ==============================================================================
+\begin{center}
+    \includegraphics[width=3.6cm]{logo_unb.png}\\[0.5cm]
+    {\large\textbf{UNIVERSIDADE DE BRASÍLIA -- FACULDADE DE TECNOLOGIA}}\\[2pt]
+    {\normalsize DEPARTAMENTO DE ENGENHARIA ELÉTRICA -- ENE0211 (Teoria da Informação)}\\[0.5cm]
+    \rule{\linewidth}{0.8pt}\\[0.35cm]
+    {\LARGE\textbf{Anexo Separado -- Documentação do Uso de Ferramentas de IA}}\\[0.2cm]
+    {\large Parte IV do Projeto Final: Compactador de Arquivos por Codificação de Huffman}\\[0.15cm]
+    \rule{\linewidth}{0.8pt}\\[0.4cm]
+    {\normalsize
+    \textbf{Nathan Kaufmann Fonseca} (Matrícula: \texttt{211027302}) \quad$\cdot$\quad
+    \textbf{Taariq De Jesus Padilha} (Matrícula: \texttt{211038502})\\[4pt]
+    Repositório Git: \url{https://github.com/Nathankfonseca/ene0211-huffman}\\[2pt]
+    Novembro de 2026
+    }
+\end{center}
+
+\vspace{0.4cm}
+\tableofcontents
+\vspace{0.4cm}
+\hrule
+\vspace{0.6cm}
+
+% ==============================================================================
+\section{Ferramentas Utilizadas e Divisão Real do Trabalho (Item IV.1)}
+% ==============================================================================
+Durante o desenvolvimento do projeto foi utilizado o assistente de inteligência artificial \textbf{Antigravity (modelos da família Gemini 4)} integrado ao ambiente de desenvolvimento local no Windows.
+
+Sendo integralmente transparentes quanto à divisão entre o que foi produzido por agentes de IA e o que foi realizado pelos alunos:
+\begin{itemize}
+    \item \textbf{Produzido pelo agente de IA (sob direção e revisão da dupla)}:
+    \begin{itemize}
+        \item Implementação completa dos módulos em Python 3.11: compactador/descompactador CLI (\texttt{huffman.py}), gerador da fonte sintética geométrica truncada (\texttt{gerador\_sintetico.py}), orquestrador de experimentos e validação SHA-256 (\texttt{rodar\_experimentos.py}), script de empacotamento (\texttt{empacotar\_entrega.py}) e suíte de 11 testes automatizados (\texttt{tests/test\_huffman.py}).
+        \item Estruturação e redação dos documentos em LaTeX (\texttt{relatorio/relatorio.tex} e este anexo \texttt{relatorio/anexo\_ia.tex}), geração automática das macros e tabelas experimentais (\texttt{relatorio/resultados\_auto.tex}) e documentação em Markdown (\texttt{README.md}, \texttt{anexo\_ia.md} e \texttt{relatorio\_prompts\_tarefas.md}).
+        \item Execução de comandos auxiliares sob pedido da dupla: conversão da fotografia original de JPEG para BMP 24 bits sem compressão (\texttt{corpus/real/foto.bmp}), inspeção técnica do cabeçalho RIFF/WAVE do áudio gravado (\texttt{corpus/real/My recording 1.wav}) e publicação do repositório no GitHub via GitHub CLI (\texttt{gh}).
+    \end{itemize}
+    \item \textbf{Realizado integralmente pela dupla (alunos)}:
+    \begin{itemize}
+        \item Definição de todas as decisões de arquitetura e escopo durante a entrevista inicial de planejamento (escolha da linguagem Python 3.11, opção pela entrega completa com pipeline parametrizada e decisão técnica de codificar o caso degenerado de símbolo único com 0 bits de payload e $L = 0$ via cabeçalho).
+        \item Produção, gravação e coleta de todo o corpus real exclusivo da dupla: captura da fotografia original, gravação de voz em formato WAV PCM linear sem compressão, obtenção do texto completo da Bíblia em português ($\ge 1$~MB) e seleção do arquivo ZIP já comprimido.
+        \item Fornecimento das matrículas (\texttt{211027302} e \texttt{211038502}) que determinam os parâmetros exclusivos da fonte sintética ($m = 4, k = 8, r = 0{,}55$).
+        \item Auditoria crítica sucessiva das saídas da ferramenta (identificando tom artificial na primeira versão do relatório, exigindo explicação didática da teoria, corrigindo ambiguidade da unidade \texttt{b/s} para \texttt{bits/símbolo}, exigindo capa/sumário e separação deste anexo, e comandando a revisão adversarial entre subagentes).
+        \item Estudo individual do código-fonte e dos resultados experimentais para a arguição oral.
+    \end{itemize}
+\end{itemize}
+
+% ==============================================================================
+\section{Histórico Completo de Prompts e Contexto Executado (Item IV.2)}
+% ==============================================================================
+Abaixo estão listados, em ordem cronológica, todos os prompts utilizados pela dupla ao longo da sessão, acompanhados do contexto do que foi executado em cada etapa (também registrados em \texttt{relatorio\_prompts\_tarefas.md}):
+
+\begin{enumerate}
+    \item \textbf{\emph{``Faça o trabalho especificado no arquivo .pdf''}} --- Leitura integral de \texttt{projeto final.pdf}, inventário das ferramentas locais (\texttt{python}, \texttt{git}, \texttt{pdflatex}) e início da entrevista de planejamento.
+    \item \textbf{\emph{``Pode ser em python mesmo''}} --- Escolha de Python 3.11.3 como linguagem do projeto.
+    \item \textbf{\emph{``Pode fazer a entrega completa''}} --- Definição do escopo ponta a ponta (código, pipeline, README, relatório PDF e anexo de IA).
+    \item \textbf{\emph{``Pode gerar a pipeline parametrizada''}} --- Opção por pipeline parametrizada testada inicialmente com \emph{fixtures} e regenerada em um comando com os arquivos reais.
+    \item \textbf{\emph{``Siga o recomendado''}} --- Escolha do tratamento do caso degenerado ($10^6$ repetições de um único símbolo): Modo~1 no cabeçalho \texttt{HUF1} com 0 bits de payload ($L = 0$).
+    \item \textbf{\emph{``sim''}}, \textbf{\emph{``Aprovado''}} e \textbf{\emph{``Salve o plano''}} --- Confirmação do \emph{checkpoint} técnico, aprovação do plano e gravação em \texttt{PLAN.md}.
+    \item \textbf{\emph{``Execute o plano em PLAN.md''}} --- Implementação das 4 fases do plano, execução dos testes unitários, validação inicial da pipeline e commits Git.
+    \item \textbf{\emph{``É possível gerar um arquivo .bmp a partir de um jpeg, mesmo perdendo qualidade com interpolação ou algo do tipo?''}} --- Esclarecimento técnico sobre decodificação de JPEG para matriz RGB de 24 bits em formato BMP sem compressão.
+    \item \textbf{\emph{``Adicionei ao corpus real uma foto em jpeg, transforme-a em .bmp''}} --- Conversão da foto da dupla para \texttt{corpus/real/foto.bmp} ($972 \times 1296$, RGB 24 bits, 3.779.190 bytes).
+    \item \textbf{\emph{``Tem um arquivo .wav na pasta tbm, modifique-o para ficar no padrão que o algoritmo reconhece. Uma pergunta, O trabalho especifica o que deve estar contido no arquivo .zip/;jpg/.mp3?''}} --- Inspeção do cabeçalho RIFF/WAVE de \texttt{My recording 1.wav} (confirmando que já era PCM linear 16 bits sem compressão) e verificação da Parte II.2 do enunciado.
+    \item \textbf{\emph{``Já estão aí todos os arquivos necessários?''}} --- Auditoria de \texttt{corpus/real/} apontando que o primeiro arquivo de texto tinha apenas 374~KB ($< 1$~MB) e que havia dois arquivos comprimidos na pasta.
+    \item \textbf{\emph{``O valores da matrícula são 211027302 e 211038502''}} --- Cálculo de $m = (211027302 + 211038502) \bmod 100 = 4$ ($k = 8, r = 0{,}55$) e atualização das matrículas nos documentos.
+    \item \textbf{\emph{``O arquivo .txt agora se adequa?''}} e \textbf{\emph{``Faça isto''}} --- Validação de \texttt{biblia-em-txt.txt} (4.055.830 bytes $\ge 1$~MB) e execução definitiva da pipeline com o corpus real da dupla.
+    \item \textbf{\emph{``O nome dos integrantes é Nathan Kaufmann Fonseca e Taariq De Jesus Padilha''}} --- Registro dos nomes no relatório e no \texttt{README.md}.
+    \item \textbf{\emph{``Agora, crie um repositório no github para que eu possa compartilhar tudo o que está feito com meu colega.''}} --- Criação do repositório público \url{https://github.com/Nathankfonseca/ene0211-huffman} e envio de todo o histórico de commits.
+    \item \textbf{\emph{``Me faça um relatório com todos os prompts e tarefas que você realizou neste projeto''}}, \textbf{\emph{``Transforme o relatório em um arquivo .md''}}, \textbf{\emph{``Agora, quero que o relatório inclua um resumo de como o prompt padrão que eu utilizo em todas as conversas funciona''}} e \textbf{\emph{``Este novo relatório já está no repositório do git?''}} / \textbf{\emph{``Faça isto''}} --- Criação, expansão e envio ao GitHub de \texttt{relatorio\_prompts\_tarefas.md}.
+    \item \textbf{\emph{``Ainda sinto que o relatório principal para o trabalho está um pouco mal escrito. Está um tanto na cara que foi escrito por IA, e está faltando a parte solicitada no trabalho sobre quanto do projeto foi realizado por agentes de IA e quanto foi realizado por alunos (pode ser sincero nesta parte).''}} --- Reescrita do relatório com tom acadêmico natural e inclusão da declaração transparente de autoria.
+    \item \textbf{\emph{``Me explique o que cada parte do código faz, como se organizam as pastas e os arquivos gerados no diretório. O relatório principal deve ser mais organizado, com um sumário, os capítulos e seções bem divididas. Além disso, toda a parte IV deve estar em um apêndice bem dividido, onde devem constar todos os prompts que eu utilizei com o contexto do que foi realizado (como em relatorio\_prompts\_tarefas.md). Adicione uma seção à este apêndice descrevendo o prompt que utilizo por padrão nas minhas conversas no Antigravity.''}} --- Explicação detalhada da arquitetura de código e pastas, adição de sumário e estruturação das seções da Parte IV.
+    \item \textbf{\emph{``Na tabela, b/s pode ser interpretado como bits/segundo ou bits/símbolo, deixe isto mais claro''}} --- Substituição da abreviação ambígua \texttt{b/s} por \texttt{bits/símbolo} por extenso na Tabela~1 e em todo o texto.
+    \item \textbf{\emph{``Faça com que o relatório possua uma primeira página só de capa do trabalho (há uma imagem com a logo da UnB no diretório). A segunda página deve ser dedicada somente ao sumário, depois pode começar o resto do trabalho. Deixe claro no sumário que A se refere à um apêndice e que os campos anteriores são capítulos regulares.''}} --- Criação da capa institucional com a logo da UnB e página exclusiva de sumário.
+    \item \textbf{\emph{``Aponte um agente para encontrar falhas no código e relatório ou partes fora de escopo (realizando as tarefas diferentes do que foi pedido), ele representará o professor durante a avaliação do projeto. O outro agente deve representar o aluno, podendo esclarecer ou defender a execução atual do trabalho. Depois do número de turnos que achar suficiente para uma conclusão, me escreva um relatório sobre os possíveis erros encontrados. Adicione uma seção ao apêndice do relatório descrevendo como se realizou este pente fino no trabalho por meio de um orquestrador e agentes.''}} e \textbf{\emph{``Enquanto espera pela resposta do subagente, atualize os arquivos que estiverem desatualizados no github''}} --- Execução da revisão adversarial em 3 turnos entre os subagentes \texttt{professor\_avaliador} e \texttt{aluno\_defensor}.
+    \item \textbf{\emph{``Aplique todas as correções, inclua todos os novos prompts no relatorio\_prompts\_tarefas e no apêndice do relatório.''}} --- Implementação de todas as correções \texttt{P1}--\texttt{P13} levantadas pelos subagentes.
+    \item \textbf{\emph{``Gostaria que a teoria por trás do que foi feito em cada etapa da implementação e resultados fosse explicada de forma mais detalhada. Da forma atual está um pouco dificil de entender.''}} e \textbf{\emph{``Deixe o atual apêndico sobre o uso de IA em um documento separado, a fim de que o relatório analítico possa ser mais detalhista em suas explicações''}} --- Separação deste anexo em documento próprio (\texttt{anexo\_ia.pdf}) e expansão didática detalhada de toda a teoria no relatório analítico (\texttt{relatorio.pdf}).
+\end{enumerate}
+
+% ==============================================================================
+\section{Funcionamento do Prompt Padrão Utilizado no Antigravity}
+% ==============================================================================
+Todas as interações com o assistente no ambiente Antigravity são regidas por uma regra global configurada pelo usuário chamada \textbf{``The Dry-Run Interview -- Ten Tracks, Zero Inventions''}, cujo objetivo é impedir que a IA saia escrevendo código com suposições ocultas. Seu funcionamento estrutura-se em cinco princípios:
+\begin{enumerate}
+    \item \textbf{Restrição do executor estranho (\emph{executor-is-a-stranger})}: antes de iniciar qualquer implementação, o agente atua exclusivamente como planejador e deve produzir um plano completo e autossuficiente (\texttt{PLAN.md}), escrito para que qualquer executor sem memória da conversa consiga construir o sistema sem dúvidas.
+    \item \textbf{Disciplina de evidências (Zero Invenções)}: cada afirmação factual deve carregar uma de três marcas de proveniência: \texttt{(user)} (informado pelo usuário), \texttt{(verified: <fonte>)} (verificado na própria sessão via leitura de arquivo ou comando) ou \texttt{[assumed: padrão -- se errado: impacto]} (suposição explícita com risco mapeado).
+    \item \textbf{Consultar antes de perguntar (\emph{Look or ask})}: o agente é proibido de perguntar ao usuário qualquer fato que possa descobrir sozinho inspecionando o diretório ou rodando ferramentas locais.
+    \item \textbf{Contrato de perguntas (\emph{The question contract})}: o agente faz no máximo uma única pergunta por turno (dentro de um orçamento rígido de até 14 perguntas), sempre abrindo com uma linha de status (\texttt{Locked}, \texttt{Open forks}, \texttt{Q<k>/14}) e oferecendo uma resposta recomendada (\texttt{Recommended:}) com justificativa concreta.
+    \item \textbf{Sequência operacional em 5 etapas}: (0) inventário e reconhecimento silencioso do ambiente; (1) ensaio mental da construção (\emph{rehearsal}), classificação em uma de 10 trilhas (neste projeto, \emph{From scratch}) e caça a armadilhas (\emph{landmines}); (2) entrevista focada nas bifurcações de maior raio de impacto; (3) \emph{checkpoint} intermediário convidando o usuário a falsificar a premissa mais arriscada; e (4--5) varredura de cobertura, aprovação com \emph{Assumptions Ledger} e entrega do plano validado.
+\end{enumerate}
+
+% ==============================================================================
+\section{Erros, Imprecisões e Limitações Técnicas Identificados (Item IV.3)}
+% ==============================================================================
+Ao longo do desenvolvimento e da revisão multiagente, foram identificados e corrigidos cinco erros e limitações técnicas substanciais nas saídas do assistente (além de percalços operacionais de ambiente):
+
+\begin{enumerate}
+    \item \textbf{Erro matemático na estimativa teórica do caso degenerado (Teoria da Informação, Seção 4.5)}
+    \begin{itemize}
+        \item \emph{O que a IA gerou inicialmente:} afirmou no relatório que descrever o par $(\text{símbolo}, N = 10^6)$ em $\mathcal{O}(\log N)$ bits corresponderia a cerca de 10--14 bytes, tentando igualar o limite teórico ao tamanho de 14 bytes do cabeçalho \texttt{HUF1}.
+        \item \emph{Por que estava errado:} para $N = 10^6$, especificar o comprimento requer $\lceil\log_2(10^6)\rceil = 20$~bits ($\approx 2{,}5$~bytes) e especificar o símbolo em $\mathcal{A}=\{0,\dots,255\}$ requer $\log_2(256) = 8$~bits (1~byte), totalizando apenas \textbf{28 bits ($\mathbf{3{,}5\text{ a }4\text{ bytes}}$)} (taxa teórica $\approx 250.000\times$, e assintoticamente $\to \infty$ quando $N\to\infty$ pois $H(X)=0$). Os 14 bytes obtidos decorrem do sobrecusto fixo do formato \texttt{HUF1} (4~B magic + 1~B modo + 8~B inteiro fixo \texttt{uint64} + 1~B símbolo).
+        \item \emph{Como foi corrigido:} a Seção~4.5 do relatório analítico foi reescrita distinguindo com precisão o limite teórico de informação (28~bits $\approx 3{,}5\text{--}4$~B) dos 14~B do cabeçalho de largura fixa.
+    \end{itemize}
+
+    \item \textbf{Mistura conceitual entre o limite de Shannon ($8/\hat{H}$) e o limite de Huffman ($8/L$) na decomposição de perdas (Seção 4.3)}
+    \begin{itemize}
+        \item \emph{O que a IA gerou inicialmente:} apresentou a razão $8/L$ ($3{,}7252$ na sintética; $1{,}7390$ no texto) frente à taxa observada ($3{,}7251$ e $1{,}7389$), mas somou as três parcelas \texttt{(i) cabeçalho + (ii) padding + (iii) redundância inteira N(L - H\_hat)/8} como se todas reduzissem a taxa abaixo de $8/L$.
+        \item \emph{Por que estava impreciso:} o limite $8/L$ corresponde ao tamanho $NL/8$, que \emph{já contém} a penalidade dos comprimentos inteiros $(L - \hat{H})N/8$. Na verdade, a redundância inteira (iii) reduz a taxa do \textbf{piso entrópico de Shannon} $8/\hat{H}$ ($3{,}7460$ e $1{,}7550$) para o limite de Huffman $8/L$ ($3{,}7252$ e $1{,}7390$), enquanto apenas o cabeçalho (i) e o \emph{zero-padding} (ii) ($31{,}25$~B e $221{,}25$~B) reduzem $8/L$ para a taxa observada.
+        \item \emph{Como foi corrigido:} \texttt{rodar\_experimentos.py} e a Seção~4.3 passaram a calcular e explicitar a cadeia completa em dois níveis ($8/\hat{H} \xrightarrow{\text{(iii)}} 8/L \xrightarrow{\text{(i)+(ii)}} \text{Taxa observada}$).
+    \end{itemize}
+
+    \item \textbf{Ausência de validação do conteúdo dos bits de \emph{zero-padding}, caso de borda \texttt{.huff} literal e razão $0/0$ no JSON (\texttt{huffman.py})}
+    \begin{itemize}
+        \item \emph{O que a IA gerou inicialmente:} em \texttt{decompress\_bytes}, o decodificador verificava apenas se a quantidade de bits não consumidos ao final coincidia com \texttt{padding\_bits} (\texttt{remaining\_bits != padding\_bits}), sem verificar se esses bits residuais valiam efetivamente zero (\texttt{bit\_buf == 0}); também não rejeitava um cabeçalho malformado no modo \texttt{2} com \texttt{orig\_size == 0}; em \texttt{default\_output\_path}, um arquivo chamado literalmente \texttt{.huff} (ou \texttt{pasta/.huff}) gerava \texttt{Path(".")} e falhava com \texttt{ValueError}; e em \texttt{compress\_bytes}, atribuía \texttt{"l\_over\_h": 1.0} quando $\hat{H}=0$ e $L=0$.
+        \item \emph{Por que estava errado:} bits de padding corrompidos para \texttt{1} seriam aceitos sem erro, e a razão matemática $L/\hat{H} = 0/0$ é indeterminada (\texttt{None}/\texttt{null}), não $1{,}0$.
+        \item \emph{Como foi corrigido:} adicionaram-se as checagens \texttt{bit\_buf != 0} e \texttt{orig\_size == 0} em \texttt{decompress\_bytes}, proteção de nome baseada em \texttt{input\_path.name} em \texttt{default\_output\_path}, escrita atômica via \texttt{tempfile.mkstemp}, retorno \texttt{"l\_over\_h": None} para $\hat{H}=0$ e novos testes unitários em \texttt{tests/test\_huffman.py} (incluindo distribuição de Fibonacci com códigos $> 10$~bits para testar o \emph{fallback} bit a bit fora da LUT).
+    \end{itemize}
+
+    \item \textbf{Análise estatística incompleta da flutuação de $\hat{H}$ entre $N=5\times 10^6$ e $N=10^3$ (Seção 4.2)}
+    \begin{itemize}
+        \item \emph{O que a IA gerou inicialmente:} comparou diretamente o erro de uma única realização de $N=5\times 10^6$ ($0{,}000150$) com a média de 20 realizações de $N=10^3$ ($0{,}034819$, razão $\approx 232\times$) afirmando que isso confirmava o fator $\sqrt{5000}\approx 70{,}7\times$, sem calcular a variância teórica da fonte nem o viés do estimador.
+        \item \emph{Por que estava impreciso:} uma única realização pode cair por sorte muito perto da média teórica (a semente 42 desviou apenas $0{,}26\,\sigma_{\hat{H}}$); além disso, durante o Turno~2 da revisão multiagente, o subagente defensor chegou a errar a conta manual de $\sigma_I$ ($1{,}2119$ em vez de $1{,}270848$).
+        \item \emph{Como foi corrigido:} implementou-se o cálculo programático exato em \texttt{gerador\_sintetico.py}, obtendo $\sigma_I = \sqrt{\text{Var}(-\log_2 p_X)} = 1{,}270848$~bits/símbolo, $\sigma_{\hat{H}}(5\times 10^6) = 0{,}000568$, $\sigma_{\hat{H}}(10^3) = 0{,}040188$ (razão teórica exata $70{,}71\times$) e o viés negativo de Miller--Madow $-\frac{k-1}{2N\ln 2} = -0{,}00505$~bits/símbolo.
+    \end{itemize}
+
+    \item \textbf{Arredondamento enganoso da taxa do ZIP (\texttt{1.0000}), abreviação ambígua \texttt{b/s} e precedência de seleção no pipeline}
+    \begin{itemize}
+        \item \emph{O que a IA gerou inicialmente:} exibia taxa \texttt{1.0000} na Tabela~1 para o arquivo ZIP que havia expandido de $18.668.276$~B para $18.668.803$~B (taxa real $0{,}999972 < 1$), usava a sigla \texttt{b/s} (confundível com bits/segundo), misturava ponto e vírgula decimal e selecionava silenciosamente \texttt{*.jpg} antes de \texttt{*.zip} em \texttt{corpus/real/}.
+        \item \emph{Como foi corrigido:} \texttt{rodar\_experimentos.py} foi atualizado para exibir 6 casas decimais quando $| \text{taxa} - 1 | < 5\times 10^{-5}$ e $\text{comp} \neq \text{orig}$ (mostrando \texttt{0,999972} na tabela), padronizar vírgula decimal em todo o relatório, escrever \texttt{bits/símbolo} por extenso em duas linhas no cabeçalho da tabela, validar cabeçalhos BMP 24 bits e WAV PCM e bloquear múltiplos arquivos comprimidos ambíguos na pasta.
+    \end{itemize}
+\end{enumerate}
+
+% ==============================================================================
+\section{Trechos Escritos Integralmente pela Dupla (Item IV.4)}
+% ==============================================================================
+Conforme detalhado na Seção~1 deste anexo, nenhum módulo de código Python nem seção em LaTeX foi digitado manualmente linha a linha pelos alunos: o código e os textos base foram gerados pelo agente de IA a partir das especificações fornecidas pela dupla. A produção integralmente humana dos integrantes consistiu no direcionamento arquitetural durante o planejamento, na produção e coleta do corpus experimental real (\texttt{foto.bmp}, \texttt{My recording 1.wav}, \texttt{biblia-em-txt.txt} e \texttt{Rationality - From AI to Zombies.zip}), no fornecimento dos parâmetros das matrículas, na revisão crítica contínua das saídas e no domínio individual do código e da teoria para a arguição oral.
+
+% ==============================================================================
+\section{Revisão Crítica por Orquestrador e Subagentes (Pente-Fino)}
+% ==============================================================================
+Para garantir uma auditoria independente antes da entrega, a dupla instruiu o agente principal a atuar como \textbf{orquestrador} de uma simulação de avaliação em três turnos utilizando dois subagentes de leitura (\emph{read-only}):
+\begin{itemize}
+    \item \textbf{Turno 1 (\texttt{professor\_avaliador})}: o subagente configurado como docente da disciplina inspecionou \texttt{projeto final.pdf} e todos os arquivos do projeto, emitindo um parecer com 13 apontamentos (\texttt{P1} a \texttt{P13}: 2 críticos, 8 médios e 3 leves), cobrindo procedência do corpus, erros matemáticos/estatísticos nas Seções 4.2, 4.3 e 4.5, validações de \emph{zero-padding} em \texttt{huffman.py} e detalhes de formatação.
+    \item \textbf{Turno 2 (\texttt{aluno\_defensor})}: o subagente configurado como a dupla analisou os 13 pontos nos arquivos reais, defendeu tecnicamente a convenção padrão da CLI (\texttt{-d livro.txt.huff -> livro.txt}) com base no exemplo da p.~2 do enunciado, e reconheceu os demais apontamentos propondo o plano de correção ponto a ponto.
+    \item \textbf{Turno 3 (Veredito final do \texttt{professor\_avaliador} e aplicação pelo orquestrador)}: o professor avaliador aceitou a defesa parcial da CLI (exigindo guarda com \texttt{input\_path.name} para o caso \texttt{pasta/.huff}), identificou e corrigiu um erro de cálculo manual de $\sigma_I$ na réplica do aluno defensor (fixando o valor exato $\sigma_I = 1{,}270848$~bits/símbolo calculado em código) e aprovou o conjunto de correções aplicado pelo orquestrador na versão final do projeto.
+\end{itemize}
+
+\end{document}

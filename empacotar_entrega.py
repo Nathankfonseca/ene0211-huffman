@@ -29,6 +29,8 @@ INCLUDE_FILES = [
     "relatorio/resultados_auto.tex",
     "relatorio/logo_unb.png",
     "relatorio/relatorio.pdf",
+    "relatorio/anexo_ia.tex",
+    "relatorio/anexo_ia.pdf",
 ]
 
 
