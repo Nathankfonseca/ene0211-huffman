@@ -3,7 +3,7 @@
 ## Integrantes da Dupla
 - **Integrante 1**: Nathan Kaufmann Fonseca — Matrícula: `211027302`
 - **Integrante 2**: Taariq De Jesus Padilha — Matrícula: `211038502`
-- **Repositório Git**: `PREENCHER URL (GitHub/GitLab)`
+- **Repositório Git**: https://github.com/Nathankfonseca/ene0211-huffman
 
 ## Requisitos e Configuração
 - **Python**: 3.11+ (testado em Python 3.11.3).
