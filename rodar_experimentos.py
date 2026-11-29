@@ -274,7 +274,7 @@ def generate_latex_results(results: dict, tex_path: Path) -> None:
     lines.append("\\small")
     lines.append("\\begin{tabular}{lrrrrrrr}")
     lines.append("\\toprule")
-    lines.append("Arquivo & Orig. (B) & $\\hat{H}$ (b/s) & $L$ (b/s) & Cab. (B) & Comp. (B) & Taxa & $L/\\hat{H}$ \\\\")
+    lines.append("Arquivo & Orig. (B) & $\\hat{H}$ (bits/símb.) & $L$ (bits/símb.) & Cab. (B) & Comp. (B) & Taxa & $L/\\hat{H}$ \\\\")
     lines.append("\\midrule")
     for r in rows:
         ratio_str = f"{r['ratio']:.4f}" if r["orig_bytes"] > 0 else "0.0000"
@@ -478,3 +478,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
