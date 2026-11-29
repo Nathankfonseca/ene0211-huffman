@@ -4,26 +4,63 @@
 \usepackage[brazilian]{babel}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage{graphicx}
 \usepackage[table]{xcolor}
 \usepackage[margin=1.8cm]{geometry}
 \usepackage[hidelinks]{hyperref}
 
 \input{resultados_auto}
 
-\title{\textbf{Compactador de Arquivos por Codificação de Huffman}\\[4pt]
-\large Projeto Final -- ENE0211 (Teoria da Informação)}
-\author{Nathan Kaufmann Fonseca (Matrícula: 211027302) \and Taariq De Jesus Padilha (Matrícula: 211038502)}
-\date{Novembro de 2026}
-
 \begin{document}
-\maketitle
+
+% ==============================================================================
+% PÁGINA 1: CAPA
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{0.8cm}
+    \includegraphics[width=4.6cm]{logo_unb.png}\par
+    \vspace{1.0cm}
+    {\large\textbf{UNIVERSIDADE DE BRASÍLIA}}\\[4pt]
+    {\normalsize FACULDADE DE TECNOLOGIA}\\[2pt]
+    {\normalsize DEPARTAMENTO DE ENGENHARIA ELÉTRICA}\\[6pt]
+    {\normalsize ENE0211 -- Teoria da Informação}\\
+    {\small Prof.\ Daniel Guerreiro e Silva}
+
+    \vfill
+
+    \rule{\linewidth}{0.8pt}\\[0.5cm]
+    {\LARGE\textbf{Compactador de Arquivos por Codificação de Huffman}}\\[0.35cm]
+    {\large Relatório Analítico Experimental}\\[0.2cm]
+    \rule{\linewidth}{0.8pt}
+
+    \vfill
+
+    {\normalsize
+    \textbf{Integrantes da Dupla}\\[0.4cm]
+    Nathan Kaufmann Fonseca -- Matrícula: \texttt{211027302}\\[4pt]
+    Taariq De Jesus Padilha -- Matrícula: \texttt{211038502}
+    }
+
+    \vfill
+
+    {\normalsize
+    Brasília -- DF\\
+    Novembro de 2026
+    }
+\end{titlepage}
+
+% ==============================================================================
+% PÁGINA 2: SUMÁRIO DEDICADO
+% ==============================================================================
+\clearpage
+\thispagestyle{plain}
+\tableofcontents
+\clearpage
 
 \BannerFixture
 
-\tableofcontents
-\vspace{0.8em}
-\hrule
-\vspace{0.8em}
+\addtocontents{toc}{\protect\noindent\textbf{Capítulos}\par\protect\smallskip}
 
 % ==============================================================================
 \section{Introdução e Arquitetura da Implementação}
@@ -116,10 +153,17 @@ Ordenando o corpus da maior para a menor taxa de compressão:
 A ordem é ditada pela concentração da distribuição marginal de bytes ($\hat{H}$): no topo ficam fontes de suporte pequeno ou forte assimetria (símbolo único com $\hat{H}=0$, fonte geométrica com 8 símbolos e $\hat{H}=2{,}14$, e texto em português com $\hat{H}=4{,}56$). Em seguida vêm o áudio WAV PCM ($\hat{H}=6{,}92$, taxa $1{,}1508$) e o BMP ($\hat{H}=7{,}33$, taxa $1{,}0873$): pausas e amplitudes menores na voz concentram os bytes mais significativos do PCM 16 bits um pouco mais que os canais RGB da foto. Na base ficam o ZIP e o caso quase uniforme ($\hat{H}\approx 8$), além dos arquivos de 1 B e 0 B dominados pelo tamanho fixo do cabeçalho.
 
 % ==============================================================================
+% APÊNDICE A
+% ==============================================================================
 \clearpage
 \appendix
-\section{Documentação do Uso de Ferramentas de IA (Parte IV)}
-% ==============================================================================
+\addtocontents{toc}{\protect\medskip\protect\noindent\textbf{Apêndice}\par\protect\smallskip}
+\setcounter{section}{1}
+\setcounter{subsection}{0}
+\renewcommand{\thesubsection}{A.\arabic{subsection}}
+\phantomsection
+\section*{Apêndice A -- Documentação do Uso de Ferramentas de IA (Parte IV)}
+\addcontentsline{toc}{section}{Apêndice A -- Documentação do Uso de Ferramentas de IA (Parte IV)}
 
 \subsection{Ferramentas Utilizadas e Divisão Real do Trabalho}
 Utilizou-se o assistente \textbf{Antigravity (Gemini 4)}. Com total transparência sobre a autoria:
@@ -147,7 +191,7 @@ Utilizou-se o assistente \textbf{Antigravity (Gemini 4)}. Com total transparênc
     \item \emph{``Agora, crie um repositório no github para que eu possa compartilhar tudo o que está feito com meu colega.''} --- Criação de \texttt{https://github.com/Nathankfonseca/ene0211-huffman} e push do histórico.
     \item \emph{``Me faça um relatório com todos os prompts e tarefas...''}, \emph{``Transforme o relatório em um arquivo .md''}, \emph{``...inclua um resumo de como o prompt padrão que eu utilizo em todas as conversas funciona''} e \emph{``Faça isto''} --- Geração e push de \texttt{relatorio\_prompts\_tarefas.md}.
     \item \emph{``Ainda sinto que o relatório principal... está um pouco mal escrito... faltando a parte solicitada sobre quanto foi realizado por agentes de IA e quanto por alunos''} --- Reescrita natural do relatório e adição da declaração sincera da Parte IV.
-    \item \emph{``Me explique o que cada parte do código faz... O relatório principal deve ser mais organizado, com um sumário... toda a parte IV deve estar em um apêndice bem dividido...''} --- Reorganização final do relatório com sumário e este apêndice detalhado.
+    \item \emph{``Me explique o que cada parte do código faz... O relatório principal deve ser mais organizado, com um sumário...''}, \emph{``Na tabela, b/s pode ser interpretado como bits/segundo...''} e \emph{``Faça com que o relatório possua uma primeira página só de capa...''} --- Ajustes finais de capa com logo da UnB, sumário dedicado, unidade \texttt{bits/símbolo} e organização do Apêndice A.
 \end{enumerate}
 }
 
@@ -166,10 +210,10 @@ Todas as interações no ambiente foram regidas por uma regra global personaliza
     \item \textbf{Inconsistência por arredondamento na Seção 4.4}: o texto inicial imprimia \emph{``taxa $1.0000 < 1$''} para o ZIP porque a macro arredondava $0{,}999972$ para 4 casas. Corrigido explicitando a taxa exata ($0{,}999972 < 1$) e o acréscimo de 527~B.
     \item \textbf{Precedência na detecção do arquivo comprimido}: \texttt{rodar\_experimentos.py} buscava \texttt{*.jpg}/\texttt{*.jpeg} antes de \texttt{*.zip}, o que selecionaria a foto original em \texttt{.jpeg} em vez do ZIP escolhido. Corrigido removendo o \texttt{.jpeg} de \texttt{corpus/real/} após a conversão para BMP.
     \item \textbf{Sintaxe incompatível com PowerShell 5.1}: o agente usou \texttt{\&\&} para encadear comandos, gerando erro de parser no Windows PowerShell 5.1. Corrigido usando \texttt{;} com checagem explícita de \texttt{\$LASTEXITCODE}.
-    \item \textbf{Falha na coleta automática de texto $\ge 1$~MB e redação inicial genérica}: downloads do Gutenberg (HTTP~503) e GitHub (HTTP~404) não atingiram 1~MB, e o primeiro relatório omitia detalhes reais do corpus e o apêndice de IA. Corrigido com \texttt{biblia-em-txt.txt} (4,05~MB) e reescrita estruturada do relatório.
+    \item \textbf{Abreviação ambígua \texttt{b/s} e coleta automática de texto $\ge 1$~MB}: o agente usou \texttt{b/s} (confundível com bits/segundo) e falhou em baixar texto $\ge 1$~MB do Gutenberg (HTTP~503) e GitHub (HTTP~404). Corrigido com \texttt{bits/símbolo} por extenso na tabela/texto e fornecimento manual de \texttt{biblia-em-txt.txt} (4,05~MB).
 \end{enumerate}
 
 \subsection{Etapas Realizadas Integralmente pela Dupla}
-Nenhum trecho de código Python nem de LaTeX foi digitado manualmente linha a linha pelos alunos. A contribuição integralmente humana consistiu nas decisões de arquitetura e escopo no planejamento, na produção/coleta do corpus real (\texttt{foto.bmp}, \texttt{My recording 1.wav}, \texttt{biblia-em-txt.txt}, \texttt{Rationality - From AI to Zombies.zip}), no fornecimento das matrículas, na revisão crítica dos documentos e no preparo individual para a arguição oral.
+Nenhum trecho de código Python nem de LaTeX foi digitado manualmente linha a linha pelos alunos. A contribuição integralmente humana consistiu nas decisões de arquitetura e escopo no planejamento, na produção/coleta do corpus real (\texttt{foto.bmp}, \texttt{My recording 1.wav}, \texttt{biblia-em-txt.txt}, \texttt{Rationality - From AI to Zombies.zip}), no fornecimento das matrículas, na revisão crítica dos documentos (incluindo correções de unidade, clareza e estrutura) e no preparo individual para a arguição oral.
 
 \end{document}
