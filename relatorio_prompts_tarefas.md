@@ -64,6 +64,18 @@ Abaixo todos os prompts enviados por mim ao Antigravity durante todo o desenvolv
     Consolidação do histórico completo de prompts e tarefas.
 20. **`Transforme o relatório em um arquivo .md`**  
     Geração deste arquivo Markdown (`relatorio_prompts_tarefas.md`).
+21. **`Agora, quero que o relatório inclua um resumo de como o prompt padrão que eu utilizo em todas as conversas funciona`** e **`Este novo relatório já está no repositório do git?`** / **`Faça isto`**  
+    Inclusão da Seção 3 sobre o prompt padrão (*The Dry-Run Interview*) e envio de `relatorio_prompts_tarefas.md` ao GitHub.
+22. **`Ainda sinto que o relatório principal para o trabalho está um pouco mal escrito. Está um tanto na cara que foi escrito por IA, e está faltando a parte solicitada no trabalho sobre quanto do projeto foi realizado por agentes de IA e quanto foi realizado por alunos (pode ser sincero nesta parte).`**  
+    Reescrita completa de `relatorio/relatorio.tex` com tom acadêmico natural, dados reais do corpus e adição do Apêndice A e atualização de `anexo_ia.md` com declaração transparente de autoria.
+23. **`Me explique o que cada parte do código faz, como se organizam as pastas e os arquivos gerados no diretório. O relatório principal deve ser mais organizado, com um sumário, os capítulos e seções bem divididas. Além disso, toda a parte IV deve estar em um apêndice bem dividido, onde devem constar todos os prompts que eu utilizei com o contexto do que foi realizado (como em relatorio_prompts_tarefas.md). Adicione uma seção à este apêndice descrevendo o prompt que utilizo por padrão nas minhas conversas no Antigravity.`**  
+    Explicação da arquitetura de código e pastas, adição de sumário automático e divisão do Apêndice A em subseções numeradas (`A.1` a `A.5`).
+24. **`Na tabela, b/s pode ser interpretado como bits/segundo ou bits/símbolo, deixe isto mais claro`**  
+    Substituição de `b/s` por `bits/símbolo` por extenso na Tabela 1 e no corpo do relatório.
+25. **`Faça com que o relatório possua uma primeira página só de capa do trabalho (há uma imagem com a logo da UnB no diretório). A segunda página deve ser dedicada somente ao sumário, depois pode começar o resto do trabalho. Deixe claro no sumário que A se refere à um apêndice e que os campos anteriores são capítulos regulares.`**  
+    Adição da capa dedicada com `relatorio/logo_unb.png`, sumário exclusivo na página 2 separando **Capítulos** e **Apêndice**, e recompilação em 7 páginas.
+26. **`Aponte um agente para encontrar falhas no código e relatório ou partes fora de escopo (realizando as tarefas diferentes do que foi pedido), ele representará o professor durante a avaliação do projeto. O outro agente deve representar o aluno, podendo esclarecer ou defender a execução atual do trabalho. Depois do número de turnos que achar suficiente para uma conclusão, me escreva um relatório sobre os possíveis erros encontrados. Adicione uma seção ao apêndice do relatório descrevendo como se realizou este pente fino no trabalho por meio de um orquestrador e agentes.`**  
+    Revisão multiagente (*Professor Avaliador* vs. *Aluno Defensor*) coordenada pelo orquestrador.
 
 ---
 

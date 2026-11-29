@@ -3,3 +3,4 @@
 # - audio.wav (áudio WAV PCM sem compressão gravado pela dupla)
 # - comprimido.jpg / comprimido.mp3 / comprimido.zip (arquivo já comprimido)
 # - texto_pt.txt (texto em português >= 1 MB de acervo público)
+

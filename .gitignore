@@ -1,5 +1,9 @@
 # Arquivos gerados pela pipeline e testes
 corpus/gerados/
+corpus/real/*
+!corpus/real/README_CORPUS.txt
+Screenshot*.png
+projeto final.pdf
 *.huff
 *.decoded
 resultados.json
@@ -21,3 +25,4 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
