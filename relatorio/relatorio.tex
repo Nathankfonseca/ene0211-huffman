@@ -6,12 +6,11 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage[table]{xcolor}
-\usepackage[margin=1.4cm]{geometry}
+\usepackage[margin=1.65cm]{geometry}
 \usepackage[hidelinks]{hyperref}
-\linespread{0.92}
 \makeatletter
-\g@addto@macro\@listi{\setlength{\itemsep}{0.5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}}
-\g@addto@macro\@listii{\setlength{\itemsep}{0.5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{1pt}}
+\g@addto@macro\@listi{\setlength{\itemsep}{1.5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{3pt}}
+\g@addto@macro\@listii{\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}}
 \makeatother
 
 \input{resultados_auto}
@@ -56,20 +55,11 @@
     }
 \end{titlepage}
 
-% ==============================================================================
-% PÁGINA 2: SUMÁRIO DEDICADO
-% ==============================================================================
-\clearpage
-\pagenumbering{roman}
-\thispagestyle{empty}
-\tableofcontents
 \clearpage
 \pagenumbering{arabic}
 \setcounter{page}{1}
 
 \BannerFixture
-
-\addtocontents{toc}{\protect\noindent\textbf{Capítulos do Relatório Analítico}\par\protect\smallskip}
 
 % ==============================================================================
 \section{Introdução e Fundamentos Teóricos da Implementação}
@@ -99,7 +89,16 @@ Para que o arquivo comprimido possa ser decodificado sem ambiguidade à medida q
 Em nossa implementação (\texttt{huffman.py}), esse processo ocorre em duas etapas:
 \begin{enumerate}
     \item \textbf{Construção da árvore ótima via fila de prioridade (\texttt{build\_huffman\_code\_lengths})}: criamos um nó folha para cada símbolo presente ($N_i > 0$) e os inserimos em um \emph{min-heap} (\texttt{heapq}) ordenado pela contagem $N_i$ (com um identificador sequencial de desempate para garantir que a árvore gerada seja 100\% determinística). Em cada passo do laço, retiramos os dois nós de menor peso, criamos um nó interno pai com peso igual à soma dos dois e o devolvemos à fila. Como os símbolos mais raros são fundidos logo nas primeiras iterações, eles sofrem novas fusões sucessivas e ficam profundos na árvore (comprimento $l_i$ grande); já os símbolos mais frequentes só são fundidos nos últimos passos, ficando perto da raiz (comprimento $l_i$ pequeno). Ao final, percorremos a árvore em profundidade para anotar apenas o comprimento $l_i$ (profundidade da folha) de cada símbolo.
-    \item \textbf{Transformação para Huffman canônico (\texttt{build\_canonical\_codes})}: duas árvores de Huffman que atribuam os mesmos comprimentos $l_i$ aos mesmos símbolos possuem exatamente o mesmo comprimento médio $L$ e a mesma eficiência de compressão. Em vez de usar os bits \texttt{0} e \texttt{1} dos ramos da árvore original (o que obrigaria a salvar toda a topologia de ponteiros da árvore no cabeçalho do arquivo), ordenamos os símbolos presentes por $(l_i, \text{valor do byte})$ e geramos as palavras-código em ordem numérica estrita: o primeiro símbolo recebe o inteiro $0$ com $l_1$ bits; para cada símbolo seguinte, incrementamos o código inteiro em $+1$ e, se o comprimento aumentou de $l_{\text{ant}}$ para $l_{\text{atual}}$, deslocamos os bits à esquerda por $(l_{\text{atual}} - l_{\text{ant}})$ posições (\texttt{code <<= (length - prev\_len)}). Com essa regra canônica, \textbf{a lista de comprimentos $l_i$ determina unicamente todas as palavras-código}, permitindo que o cabeçalho do arquivo comprimido armazene apenas 1 byte de comprimento para cada símbolo ativo.
+    \item \textbf{Transformação para Huffman canônico (\texttt{build\_canonical\_codes})}: duas árvores de Huffman que atribuam os mesmos comprimentos $l_i$ aos mesmos símbolos possuem exatamente o mesmo comprimento médio $L$ e a mesma eficiência de compressão. Em vez de usar os bits \texttt{0} e \texttt{1} dos ramos da árvore original (o que obrigaria a salvar toda a topologia de ponteiros da árvore no cabeçalho do arquivo), ordenamos os símbolos presentes por $(l_i, \text{valor do byte})$ e geramos as palavras-código em ordem numérica estrita: o primeiro símbolo recebe o inteiro $0$ com $l_1$ bits; para cada símbolo seguinte, incrementamos o código inteiro em $+1$ e, se o comprimento aumentou de $l_{\text{ant}}$ para $l_{\text{atual}}$, deslocamos os bits à esquerda por $(l_{\text{atual}} - l_{\text{ant}})$ posições (\texttt{code <<= (length - prev\_len)}).
+
+    \textbf{Exemplo numérico ilustrativo:} suponha um alfabeto de 4 símbolos $\{A, B, C, D\}$ em que a árvore de Huffman determinou os comprimentos $l_A = 1$, $l_B = 2$, $l_C = 3$ e $l_D = 3$. A geração canônica procede assim:
+    \begin{itemize}
+        \item $A$ ($l_A=1$): inicia em $0$ com 1 bit $\implies$ código \texttt{0};
+        \item $B$ ($l_B=2$): incrementa ($0+1=1$) e desloca $2-1=1$ bit à esquerda ($1 \ll 1 = 2$) $\implies$ código \texttt{10};
+        \item $C$ ($l_C=3$): incrementa ($2+1=3$) e desloca $3-2=1$ bit à esquerda ($3 \ll 1 = 6$) $\implies$ código \texttt{110};
+        \item $D$ ($l_D=3$): incrementa ($6+1=7$) e mantém o comprimento ($3-3=0$) $\implies$ código \texttt{111}.
+    \end{itemize}
+    Note que nenhuma palavra-código é prefixo de outra (\texttt{0}, \texttt{10}, \texttt{110}, \texttt{111}) e que \textbf{a lista de comprimentos $l_i$ basta para determinar unicamente todas as palavras-código}, permitindo que o cabeçalho do arquivo comprimido armazene apenas 1 byte de comprimento para cada símbolo ativo.
 \end{enumerate}
 
 \subsection{Formato do Cabeçalho (\texttt{HUF1}), \emph{Zero-Padding} e Decodificação com LUT}
