@@ -1,50 +1,50 @@
 % Arquivo gerado automaticamente por rodar_experimentos.py — não editar manualmente.
-\newcommand{\BannerFixture}{\begin{center}\fcolorbox{red}{yellow!20}{\parbox{0.95\linewidth}{\textbf{AVISO [MODO FIXTURE]:} Parte dos arquivos reais (BMP/WAV/comprimido) ainda utiliza \emph{fixtures} temporárias e/ou $m$ de teste. Substitua-os em \texttt{corpus/real/} e execute \texttt{rodar\_experimentos.py --m <M> --build-pdf} antes da entrega final.}}\end{center}}
-\newcommand{\SynM}{42}
-\newcommand{\SynK}{6}
-\newcommand{\SynR}{0.71}
-\newcommand{\SynHTheor}{2.362255}
-\newcommand{\SynHEmp}{2.362069}
-\newcommand{\SynDiffFiveM}{0.000186}
-\newcommand{\SynHEmpOneK}{2.411746}
-\newcommand{\SynMeanDiffOneK}{0.019649}
-\newcommand{\SynMaxDiffOneK}{0.051855}
-\newcommand{\SynL}{2.408033}
-\newcommand{\SynRatio}{3.3222}
-\newcommand{\TxtOrig}{1.100.000}
-\newcommand{\TxtH}{4.087081}
-\newcommand{\TxtL}{4.121630}
-\newcommand{\TxtRatio}{1.9407}
-\newcommand{\CompOrig}{350.240}
-\newcommand{\CompFinal}{350.767}
-\newcommand{\CompH}{7.999400}
+\newcommand{\BannerFixture}{}
+\newcommand{\SynM}{4}
+\newcommand{\SynK}{8}
+\newcommand{\SynR}{0.55}
+\newcommand{\SynHTheor}{2.135770}
+\newcommand{\SynHEmp}{2.135620}
+\newcommand{\SynDiffFiveM}{0.000150}
+\newcommand{\SynHEmpOneK}{2.215588}
+\newcommand{\SynMeanDiffOneK}{0.034819}
+\newcommand{\SynMaxDiffOneK}{0.092043}
+\newcommand{\SynL}{2.147555}
+\newcommand{\SynRatio}{3.7251}
+\newcommand{\TxtOrig}{4.055.830}
+\newcommand{\TxtH}{4.558361}
+\newcommand{\TxtL}{4.600242}
+\newcommand{\TxtRatio}{1.7389}
+\newcommand{\CompOrig}{18.668.276}
+\newcommand{\CompFinal}{18.668.803}
+\newcommand{\CompH}{7.998293}
 \newcommand{\CompL}{8.000000}
-\newcommand{\CompRatio}{0.9985}
+\newcommand{\CompRatio}{1.0000}
 \newcommand{\CompOverhead}{527}
 \newcommand{\RepOrig}{1.000.000}
 \newcommand{\RepComp}{14}
 \newcommand{\RepRatio}{71.429}
-\newcommand{\BmpOrig}{921.654}
-\newcommand{\BmpHuffBytes}{911.109}
-\newcommand{\BmpHuffRatio}{1.0116}
-\newcommand{\BmpPngBytes}{238.016}
-\newcommand{\BmpPngRatio}{3.8722}
-\newcommand{\BmpH}{7.866758}
-\newcommand{\BmpL}{7.903912}
-\newcommand{\DecSynMaxRatio}{3.3222}
-\newcommand{\DecSynObsRatio}{3.3222}
-\newcommand{\DecSynHeaderB}{27}
-\newcommand{\DecSynPadBits}{4}
-\newcommand{\DecSynPadB}{0.500}
-\newcommand{\DecSynRedundB}{28727.2}
-\newcommand{\DecSynTotalLossB}{28754.7}
-\newcommand{\DecTxtMaxRatio}{1.9410}
-\newcommand{\DecTxtObsRatio}{1.9407}
-\newcommand{\DecTxtHeaderB}{75}
-\newcommand{\DecTxtPadBits}{7}
-\newcommand{\DecTxtPadB}{0.875}
-\newcommand{\DecTxtRedundB}{4750.5}
-\newcommand{\DecTxtTotalLossB}{4826.4}
+\newcommand{\BmpOrig}{3.779.190}
+\newcommand{\BmpHuffBytes}{3.475.713}
+\newcommand{\BmpHuffRatio}{1.0873}
+\newcommand{\BmpPngBytes}{1.496.496}
+\newcommand{\BmpPngRatio}{2.5254}
+\newcommand{\BmpH}{7.334503}
+\newcommand{\BmpL}{7.356467}
+\newcommand{\DecSynMaxRatio}{3.7252}
+\newcommand{\DecSynObsRatio}{3.7251}
+\newcommand{\DecSynHeaderB}{31}
+\newcommand{\DecSynPadBits}{2}
+\newcommand{\DecSynPadB}{0.250}
+\newcommand{\DecSynRedundB}{7459.2}
+\newcommand{\DecSynTotalLossB}{7490.4}
+\newcommand{\DecTxtMaxRatio}{1.7390}
+\newcommand{\DecTxtObsRatio}{1.7389}
+\newcommand{\DecTxtHeaderB}{221}
+\newcommand{\DecTxtPadBits}{2}
+\newcommand{\DecTxtPadB}{0.250}
+\newcommand{\DecTxtRedundB}{21232.8}
+\newcommand{\DecTxtTotalLossB}{21454.1}
 \newcommand{\TabelaResultados}{%
 \begin{table}[htbp]
 \centering
@@ -55,11 +55,11 @@
 \toprule
 Arquivo & Orig. (B) & $\hat{H}$ (b/s) & $L$ (b/s) & Cab. (B) & Comp. (B) & Taxa & $L/\hat{H}$ \\
 \midrule
-Fonte sintética ($m=42$) & 5.000.000 & 2.3621 & 2.4080 & 27 & 1.505.048 & 3.3222 & 1.0195 \\
-Texto em português [FIXTURE] & 1.100.000 & 4.0871 & 4.1216 & 75 & 566.800 & 1.9407 & 1.0085 \\
-Imagem BMP 24 bits [FIXTURE] & 921.654 & 7.8668 & 7.9039 & 525 & 911.109 & 1.0116 & 1.0047 \\
-Áudio WAV PCM [FIXTURE] & 529.244 & 7.8498 & 7.8773 & 527 & 521.654 & 1.0145 & 1.0035 \\
-Arquivo já comprimido (ZIP) [FIXTURE] & 350.240 & 7.9994 & 8.0000 & 527 & 350.767 & 0.9985 & 1.0001 \\
+Fonte sintética ($m=4$) & 5.000.000 & 2.1356 & 2.1476 & 31 & 1.342.253 & 3.7251 & 1.0056 \\
+Texto em português & 4.055.830 & 4.5584 & 4.6002 & 221 & 2.332.446 & 1.7389 & 1.0092 \\
+Imagem BMP 24 bits & 3.779.190 & 7.3345 & 7.3565 & 527 & 3.475.713 & 1.0873 & 1.0030 \\
+Áudio WAV PCM & 846.380 & 6.9181 & 6.9470 & 527 & 735.500 & 1.1508 & 1.0042 \\
+Arquivo já comprimido (ZIP) & 18.668.276 & 7.9983 & 8.0000 & 527 & 18.668.803 & 1.0000 & 1.0002 \\
 Borda (a): arquivo vazio (0 B) & 0 & 0.0000 & 0.0000 & 13 & 13 & 0.0000 & -- \\
 Borda (b): único byte (1 B) & 1 & 0.0000 & 0.0000 & 14 & 14 & 0.0714 & -- \\
 Borda (c): símbolo único $10^6\times$ & 1.000.000 & 0.0000 & 0.0000 & 14 & 14 & 71428.5714 & -- \\
@@ -71,12 +71,12 @@ Borda (d): 256 bytes quase uniformes & 1.023.977 & 8.0000 & 8.0000 & 527 & 1.024
 \newcommand{\ListaOrdenada}{%
 \begin{enumerate}
 \item \textbf{Borda (c): símbolo único $10^6\times$}: taxa $= 71428.5714$ ($\hat{H} = 0.0000$, $L = 0.0000$).
-\item \textbf{Fonte sintética ($m=42$)}: taxa $= 3.3222$ ($\hat{H} = 2.3621$, $L = 2.4080$).
-\item \textbf{Texto em português [FIXTURE]}: taxa $= 1.9407$ ($\hat{H} = 4.0871$, $L = 4.1216$).
-\item \textbf{Áudio WAV PCM [FIXTURE]}: taxa $= 1.0145$ ($\hat{H} = 7.8498$, $L = 7.8773$).
-\item \textbf{Imagem BMP 24 bits [FIXTURE]}: taxa $= 1.0116$ ($\hat{H} = 7.8668$, $L = 7.9039$).
+\item \textbf{Fonte sintética ($m=4$)}: taxa $= 3.7251$ ($\hat{H} = 2.1356$, $L = 2.1476$).
+\item \textbf{Texto em português}: taxa $= 1.7389$ ($\hat{H} = 4.5584$, $L = 4.6002$).
+\item \textbf{Áudio WAV PCM}: taxa $= 1.1508$ ($\hat{H} = 6.9181$, $L = 6.9470$).
+\item \textbf{Imagem BMP 24 bits}: taxa $= 1.0873$ ($\hat{H} = 7.3345$, $L = 7.3565$).
+\item \textbf{Arquivo já comprimido (ZIP)}: taxa $= 1.0000$ ($\hat{H} = 7.9983$, $L = 8.0000$).
 \item \textbf{Borda (d): 256 bytes quase uniformes}: taxa $= 0.9995$ ($\hat{H} = 8.0000$, $L = 8.0000$).
-\item \textbf{Arquivo já comprimido (ZIP) [FIXTURE]}: taxa $= 0.9985$ ($\hat{H} = 7.9994$, $L = 8.0000$).
 \item \textbf{Borda (b): único byte (1 B)}: taxa $= 0.0714$ ($\hat{H} = 0.0000$, $L = 0.0000$).
 \item \textbf{Borda (a): arquivo vazio (0 B)}: taxa $= 0.0000$ ($\hat{H} = 0.0000$, $L = 0.0000$).
 \end{enumerate}%
@@ -91,11 +91,11 @@ Borda (d): 256 bytes quase uniformes & 1.023.977 & 8.0000 & 8.0000 & 527 & 1.024
 \toprule
 Arquivo & SHA-256 (primeiros 16 hex, orig. $=$ dec.) & Status \\
 \midrule
-Fonte sintética ($m=42$) & \texttt{5a78834ad1d39ba9} & \checkmark\ Idêntico \\
-Texto em português [FIXTURE] & \texttt{b22fef5f890a6b8b} & \checkmark\ Idêntico \\
-Imagem BMP 24 bits [FIXTURE] & \texttt{bf3ea594b018feeb} & \checkmark\ Idêntico \\
-Áudio WAV PCM [FIXTURE] & \texttt{117f93387faf4833} & \checkmark\ Idêntico \\
-Arquivo já comprimido (ZIP) [FIXTURE] & \texttt{e879c2e3bca837df} & \checkmark\ Idêntico \\
+Fonte sintética ($m=4$) & \texttt{f52ea29efb5835d6} & \checkmark\ Idêntico \\
+Texto em português & \texttt{53dcc82f0ffe1c6f} & \checkmark\ Idêntico \\
+Imagem BMP 24 bits & \texttt{e514639172e44595} & \checkmark\ Idêntico \\
+Áudio WAV PCM & \texttt{83065db1d3ac68af} & \checkmark\ Idêntico \\
+Arquivo já comprimido (ZIP) & \texttt{fbbd749043027aba} & \checkmark\ Idêntico \\
 Borda (a): arquivo vazio (0 B) & \texttt{e3b0c44298fc1c14} & \checkmark\ Idêntico \\
 Borda (b): único byte (1 B) & \texttt{559aead08264d579} & \checkmark\ Idêntico \\
 Borda (c): símbolo único $10^6\times$ & \texttt{7d691db384b8ac02} & \checkmark\ Idêntico \\
