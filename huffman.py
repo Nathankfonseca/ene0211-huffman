@@ -71,10 +71,10 @@ def build_huffman_code_lengths(counts: List[int]) -> Dict[int, int]:
             heapq.heappush(heap, (freq, sym, sym))
             tie = max(tie, sym + 1)
 
-    if len(heap) <= 1:
+    if len(heap) <= 1:  #Caso onde há somente um único símbolo ou quando a entrada é vazia, retornando profundidade nula
         return {heap[0][2]: 0} if heap else {}
 
-    while len(heap) > 1:
+    while len(heap) > 1: #Caso contrário (Mais de um único elemento)
         f1, _, n1 = heapq.heappop(heap)
         f2, _, n2 = heapq.heappop(heap)
         heapq.heappush(heap, (f1 + f2, tie, (n1, n2)))
@@ -85,7 +85,7 @@ def build_huffman_code_lengths(counts: List[int]) -> Dict[int, int]:
     stack: List[Tuple[object, int]] = [(root, 0)]
     while stack:
         node, depth = stack.pop()
-        if isinstance(node, int):
+        if isinstance(node, int):   
             lengths[node] = depth
         else:
             left, right = node  # type: ignore[misc]
@@ -207,7 +207,7 @@ def compress_bytes(data: bytes) -> Tuple[bytes, dict]:
         "h_hat": h_hat,
         "L": avg_len,
         "ratio": orig_size / comp_size,
-        "l_over_h": (avg_len / h_hat) if h_hat > 0 else None,
+        "l_over_h": (avg_len / h_hat) if h_hat > 0 else None, # Evita 0/0
         "num_unique_symbols": len(ordered_syms),
         "mode": MODE_HUFFMAN,
     }
@@ -256,9 +256,9 @@ def decompress_bytes(blob: bytes) -> bytes:
     """Decodifica um buffer no formato HUF1 e valida sua integridade estrutural."""
     if len(blob) < 13:
         raise HuffmanError("Arquivo compactado inválido ou truncado (< 13 bytes).")
-
-    magic, mode, orig_size = struct.unpack_from(">4sBQ", blob, 0)
-    if magic != MAGIC:
+                                                                   #Empacotamento Big-endian em sequências de 4 bytes 
+    magic, mode, orig_size = struct.unpack_from(">4sBQ", blob, 0)  # + 1 byte usado para codificar modo e 1 inteiro sem sinal de 8 bytes (tamanho original)
+    if magic != MAGIC:  # Validação de bit nulos
         raise HuffmanError("Assinatura mágica inválida (esperado HUF1).")
 
     if orig_size > MAX_DECOMPRESS_BYTES:
@@ -272,7 +272,7 @@ def decompress_bytes(blob: bytes) -> bytes:
         return b""
 
     if mode == MODE_SINGLE:
-        if len(blob) != 14 or orig_size == 0:
+        if len(blob) != 14 or orig_size == 0:    
             raise HuffmanError("Cabeçalho inconsistente para modo de símbolo único.")
         sym = blob[13]
         return bytes([sym]) * orig_size
@@ -375,7 +375,7 @@ def decompress_bytes(blob: bytes) -> bytes:
             f"Bits residuais incompatíveis com padding_bits "
             f"(esperado {padding_bits}, encontrado {remaining_bits})."
         )
-    if bit_buf != 0:
+    if bit_buf != 0: # Validação de bits nulos no zero-padding
         raise HuffmanError("Bits de zero-padding corrompidos (valores não nulos encontrados).")
 
     return bytes(out)
@@ -383,7 +383,7 @@ def decompress_bytes(blob: bytes) -> bytes:
 
 def default_output_path(input_path: Path, decompress: bool) -> Path:
     """Calcula caminho padrão de saída para os modos -c e -d."""
-    if not decompress:
+    if not decompress: #Caso o nome do arquivo seja somente ".huff"
         return input_path.with_name(input_path.name + ".huff")
     if input_path.name.endswith(".huff") and len(input_path.name) > 5:
         return input_path.with_name(input_path.name[:-5])
@@ -398,7 +398,7 @@ def _atomic_write_bytes(output_path: Path, data: bytes) -> None:
         prefix=f".{output_path.name}.",
         suffix=".tmp",
     )
-    tmp_path = Path(tmp_name)
+    tmp_path = Path(tmp_name) #Evita arquivos corrompidos em falha de escrita do arquivo temporário
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
